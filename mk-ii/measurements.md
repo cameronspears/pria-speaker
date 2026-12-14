@@ -6,21 +6,55 @@ One sealed cabinet, no batting, one calibrated miniDSP UMIK-1, and one room. The
 
 ## Frequency response
 
+### Estimated on-axis response
+
+![Smoothed estimate from 48 Hz to 12 kHz with the original estimate in gray](images/combined.png)
+
+The broad rise around 95 Hz comes from the woofer measurement. Its height depends on how we account for sound wrapping around the cabinet. The gray trace shows the estimate before smoothing. The colored line uses a 1/6-octave Gaussian average in dB. Smoothing changes the plotted level at 3.1 kHz by less than 0.1 dB.
+
+The 2.6 ms window reduces reflections, but one cycle at 50 Hz takes 20 ms. I used [Klippel's near and far field method](https://www.klippel.de/fileadmin/klippel/Files/Know_How/Application_Notes/AN_39_Merging_Near_and_Farfield_Measurements.pdf) as a starting point. This estimates magnitude only. The woofer EQ matched across tests. The woofer delay was 113 µs up close and 68 µs in the gated test.
+
+<details>
+<summary>Reproduce the estimate</summary>
+
+1. Average the two [5 mm woofer passes](data/woofer.csv) in dB. Start at 48 Hz, where both passes stay within 1 dB of each other and at least 20 dB above local noise through 1 kHz.
+2. Approximate the cabinet effect with a 6 dB shelf. Add `10 log10((0.5 + z) / (2 + z))` dB, where `z = (frequency / 810 Hz)²`. I used 810 Hz as a rough estimate for a 142 mm wide cabinet. Moving the shelf center from 500 to 1,100 Hz changes the result by up to 2.1 dB. This test covers only one source of uncertainty.
+3. Interpolate in log frequency. Match the mean level to the [gated center trace](data/response.csv) at the eight points from 817 to 990 Hz. The largest mismatch after matching is 0.91 dB. Blend in dB from 817 Hz to 1 kHz with a weight that rises linearly in log frequency. The color changes near 900 Hz.
+4. For the display, resample to 3,001 equally spaced points in log frequency and average with a Gaussian 1/6 octave wide at half height. Normalize the weights at the ends. [Download the estimate and alternatives](data/combined.csv).
+
+</details>
+
+### At the listening seat
+
+![Saved tune at 61 frequencies with 30 passing points and 31 flagged readings](images/seat.png)
+
+This includes the room. Dots passed all three checks. The rising and falling passes agreed within 1 dB in each run, the two reference runs agreed within 1 dB, and the local signal margin exceeded 20 dB. Crosses failed at least one check. Zero is the mean of the passing points from 800 to 1,600 Hz.
+
+[All 61 points and reference runs](data/seat-all.csv) · [30 passing points](data/seat.csv)
+
+### Earlier tune from 20 Hz to 20 kHz
+
+![Rising and falling in-room sweeps at 3 feet before the final EQ and delay changes](images/desk-full.png)
+
+These [two sweeps](data/desk-full.csv) predate the saved tune. Both use the same reference, their combined mean from 800 to 1,600 Hz. They disagree by 6.6 dB near 32 Hz. Don't use this graph to rate bass extension.
+
+### Gated response at three angles
+
 ![Measured startup response at the center and 30 degrees left and right](images/response.png)
 
 I placed the speaker at the desk edge and pointed the mic between the drivers from 30 inches away. For the side measurements, the mic sat 15 inches to either side and 26 inches out. I checked the diagonal with a tape measure and repeated both sides.
 
 The 2.6 ms gate limits room reflections. I used only 800 Hz to 12 kHz for these curves. For each angle, take the median of six sweeps at each frequency, then subtract the mean from 800 to 1,600 Hz. Pool the three angles and calculate the root mean square of those dB values. It fell from **1.29 dB to 0.84 dB** with the revised tune. That's a measure of variation, not a ±0.84 dB guarantee.
 
-[Six sweeps per angle](data/sweeps.csv) · [Normalized traces](data/response.csv) · [Listening seat](data/seat.csv)
+[Six sweeps per angle](data/sweeps.csv) · [Normalized traces](data/response.csv)
 
-The two reference runs bracket the trial. The trial became the saved profile. The seat file includes only points where the passes and reference checks agreed within 1 dB and the local signal margin exceeded 20 dB.
+The two reference runs bracket the trial. The trial became the saved profile.
 
 ## Bass response
 
 ![Near-field bass level at 32% peak input, relative to 100 Hz](images/bass.png)
 
-I moved the mic to 1 inch from the woofer dome. At 32% peak input, 56 Hz measured **6.3 dB below 100 Hz**. At 68 Hz the difference was **2.6 dB**. This close-up test and the gated measurements have different distances and references. Joining them would give a misleading full-range curve.
+I moved the mic to 1 inch from the woofer dome. At 32% peak input, 56 Hz measured **6.3 dB below 100 Hz**. At 68 Hz the difference was **2.6 dB**. This close-up test and the gated measurements have different distances and references. These bursts stop at 160 Hz. The estimate above uses a separate 5 mm test that reaches 1 kHz.
 
 ## Distortion
 

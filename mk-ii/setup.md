@@ -2,6 +2,11 @@
 
 **Keep both drivers disconnected until the amplifier passes the readback check.** The prototype has no series capacitor on the tweeter. A reset, the wrong profile, or bypassing the crossover can put bass into the tweeter and damage it.
 
+> [!WARNING]
+> **The rear tray (back panel) needs a redesign.** It doesn't support the amplifier securely or leave enough room to insert the DC plug fully. Unless you plan to redesign the tray, wait before ordering parts or printing the enclosure.
+>
+> **This build plays over AirPlay only.** The board and firmware don't offer native Spotify Connect or Bluetooth audio. You can't select Pria directly in Spotify on Android.
+
 [Build guide](build.md) · [Measured profile](profile.json) · [Measurements](measurements.md)
 
 ## Check your kit
@@ -60,7 +65,7 @@ Use the full flash command on a blank board. It includes the bootloader, partiti
 
 1. On [first boot](https://rbouteiller.github.io/airplay-esp32/getting-started/first-boot/), join `ESP32-AirPlay-Setup` from a phone or computer. Open `http://192.168.4.1` if the setup page doesn't appear.
 2. Choose a name, enter the network details, and wait for the board to restart. Rejoin the same network. Find the board's address in your router.
-3. Disconnect USB and power the board from 24 V. Keep both drivers unplugged. Leave AirPlay paused.
+3. Disconnect USB. For the 24 V check with the 2.1 mm plug, use the matching panel jack wired to the DC terminals as shown in the [wiring diagram](build.md#wire-and-assemble). Check polarity and insulate the connections before applying power. The onboard socket needs a 2.5 mm plug. Keep both drivers unplugged. Leave AirPlay paused.
 
 ## Save the crossover and check the chip
 
@@ -85,7 +90,7 @@ Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. 
 python3 mk-ii/setup_pria.py readback "$HOST"
 ```
 
-Wait for `PASS: readback on Pria Mk II`. A pass confirms the board's settings, not the wiring. Stop playback, unplug power, and [resume assembly at step 4](build.md#wire-and-assemble). Repeat the checks after any firmware change or factory reset.
+Wait for `PASS: readback on Pria Mk II`. A pass confirms the board's settings, not the wiring. Stop playback, unplug power, and [check the rear panel at step 4](build.md#wire-and-assemble). Repeat the checks after any firmware change or factory reset.
 
 | Setting | Woofer (A / L) | Tweeter (B / R) |
 |---|---:|---:|
