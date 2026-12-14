@@ -1,6 +1,8 @@
-Pria 5 by Cameron Spears is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
-This covers everything in this repository: CAD files, print projects, scripts, measurements, DSP settings, documentation and images.
+Pria by Cameron Spears is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+This covers the following items outside mk-ii/firmware/: CAD files, print projects, scripts, measurements, DSP settings, documentation and images.
 https://creativecommons.org/licenses/by-nc/4.0/
+
+The files in mk-ii/firmware/ are separate GPL-3.0-or-later software. See that directory for the license and upstream exception.
 
 Attribution-NonCommercial 4.0 International
 

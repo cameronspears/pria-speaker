@@ -3,3 +3,4 @@
 *.dspproj binary
 *.png binary
 *.jpg binary
+mk-ii/profile.json text eol=lf

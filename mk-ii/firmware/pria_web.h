@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "pria.h"
+#include "pria_model.h"
+void dac_pria_switch(bool enabled);
+
+static bool pria_matches(void) {
+    if (eq_ab_get() || dac_tas58xx_bq_get_flat() ||
+        dac_tas58xx_get_device_count()!=1 || dac_tas58xx_is_pbtl(0) ||
+        dac_tas58xx_bq_get_ganged(0) ||
+        dac_tas58xx_get_mix(0)!=TAS58XX_MIX_MONO ||
+        audio_output_get_channel_mode()!=AUDIO_CHANNEL_MONO ||
+        dac_tas58xx_bq_device_sample_rate(0)!=44100 ||
+        !audio_output_delay_supported() ||
+        audio_delay_get_us(0)!=68 || audio_delay_get_us(1)!=0 ||
+        !dac_tas58xx_get_analog_auto() ||
+        dac_tas58xx_get_full_volume_db()!=0 ||
+        dac_tas58xx_get_analog_gain_db()!=-2.5f ||
+        dac_tas58xx_get_supply_mv()<23000 || dac_tas58xx_get_supply_mv()>25000)
+        return false;
+    for (int ch=0;ch<2;ch++) {
+        tas58xx_bq_t row[15];
+        if (dac_tas58xx_get_ch_mute(0,ch) ||
+            dac_tas58xx_get_gain_db(0,ch)!=(ch?-5.f:0.f) ||
+            !dac_tas58xx_bq_get(0,ch,row)) return false;
+        for (int i=0;i<15;i++) {
+            if (row[i].type!=TAS58XX_BQ_CUSTOM || row[i].invert) return false;
+            for (int j=0;j<5;j++)
+                if (row[i].coeff[j]!=expected[ch][i][j]) return false;
+        }
+    }
+    return true;
+}
+
+static esp_err_t pria_handler(httpd_req_t *req) {
+    if (req->method==HTTP_POST) {
+        char *body=recv_body(req,64);
+        cJSON *obj=body?cJSON_Parse(body):NULL;
+        free(body);
+        const cJSON *param=cJSON_GetObjectItemCaseSensitive(obj,"enabled");
+        const cJSON *eq=cJSON_GetObjectItemCaseSensitive(obj,"presence_cut");
+        bool valid=cJSON_IsBool(param) && (!eq || cJSON_IsBool(eq)), want=cJSON_IsTrue(param);
+        bool cut=eq?cJSON_IsTrue(eq):pria_presence_active();
+        cJSON_Delete(obj);
+        if (!valid) return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Expected enabled boolean");
+        if (pria_enabled()!=want || (want && cut!=pria_presence_active())) {
+            if (playback_events_any_playing())
+                return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Pause playback to switch");
+            if (want) {
+                if (!pria_matches() || pria_faults())
+                    return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Check measured profile, rate and supply");
+                if (cut!=pria_presence_active()) pria_presence(cut);
+                if (!pria_enabled()) {
+                    pria_enable(true);
+                    dac_pria_switch(true);
+                }
+            } else {
+                dac_pria_switch(false);
+                pria_enable(false);
+            }
+        }
+    }
+    bool on=pria_enabled();
+    char out[384];
+    snprintf(out,sizeof out,
+        "{\"success\":true,\"enabled\":%s,\"presence_cut\":%s,\"profile_ok\":%s,\"gain_milli\":%u,"
+        "\"blocks\":%u,\"reduced_blocks\":%u,\"max_input_model_um\":%u,"
+        "\"faults\":%u,\"underruns\":%u,\"delay_ms\":%u,\"upper_milli\":%u,\"kick_milli\":%u,\"trim_steps\":%u}",
+        on?"true":"false",(on && pria_presence_active())?"true":"false",pria_matches()?"true":"false",on?pria_gain_milli():1000,
+        pria_blocks(),pria_cut_blocks(),pria_max_um(),pria_faults(),
+        (unsigned)audio_output_get_underruns(),on?PRIA_DELAY_MS:0,
+        on?pria_upper_milli():1000,on?pria_kick_milli():1000,pria_trim_steps());
+    httpd_resp_set_type(req,"application/json");
+    httpd_resp_set_hdr(req,"Cache-Control","no-store");
+    return httpd_resp_sendstr(req,out);
+}

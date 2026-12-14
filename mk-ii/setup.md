@@ -1,0 +1,125 @@
+# Set up Pria Mk II
+
+**Keep both drivers disconnected until the amplifier passes the readback check.** The prototype has no series capacitor on the tweeter. A reset, the wrong profile, or bypassing the crossover can put bass into the tweeter and damage it.
+
+[Build guide](build.md) · [Measured profile](profile.json) · [Measurements](measurements.md)
+
+## Check your kit
+
+You need the Louder ESP32-S3 Plus with 8 MB flash, a USB data cable, a 24 V supply, a trusted 2.4 GHz Wi-Fi network, and an AirPlay source. The setup commands below use a macOS or Linux shell with Git and Python 3.10 or newer.
+
+This build uses a pinned revision of [airplay-esp32](https://github.com/rbouteiller/airplay-esp32/tree/35be6fcb58f7224a50b9f8500482fa8a2a989307) with the [Pria controller](firmware/). The stock browser installer lacks the Pria controls. The board's local HTTP controls have no password. Don't expose them to the internet.
+
+Before reflashing or resetting the board, unplug power and disconnect both drivers. Use a fresh board or back up your current firmware and settings before you flash. The following steps replace the application and write a new speaker profile.
+
+## Check the profile offline
+
+Download the project with Git. If you already have the files, open a terminal in the folder containing `mk-ii` and skip these two commands.
+
+```sh
+git clone https://github.com/cameronspears/pria-speaker.git
+cd pria-speaker
+```
+
+Run the following command from that folder. It checks the file digest, channel layout, delay, and stability of all 30 filter stages. It doesn't contact a board.
+
+```sh
+python3 mk-ii/setup_pria.py validate
+```
+
+Expect `PASS: 30 stable filters, 44.1 kHz, 68 us woofer delay. No board contacted.`
+
+## Build and flash over USB
+
+Install [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/index.html) 6.1 with ESP32-S3 support. Open its shell or source its export script. Check that `idf.py --version` works. Start in the Pria repository root.
+
+```sh
+PRIA="$PWD"
+git clone https://github.com/rbouteiller/airplay-esp32.git ../pria-airplay
+cd ../pria-airplay
+git checkout --detach 35be6fcb58f7224a50b9f8500482fa8a2a989307
+git submodule update --init --recursive
+python3 "$PRIA/mk-ii/firmware/apply.py" .
+idf.py -DIDF_TARGET=esp32s3 \
+  -DSDKCONFIG_DEFAULTS="config/sdkconfig.defaults;config/sdkconfig.defaults.louder-esp32-s3-plus" build
+```
+
+The patcher expects a clean checkout. It installs the exact prediction coefficients and firmware changes used on the prototype. A version ending in `-dirty` is expected because the patch modifies upstream sources.
+
+Check that `sdkconfig` contains `CONFIG_BOARD_LOUDER_ESP32_S3_PLUS=y`. Plug in the board with USB. Replace the example port with yours. On macOS, look for the new entry under `/dev/cu.*` after plugging it in.
+
+```sh
+PORT=/dev/ttyACM0
+idf.py -p "$PORT" flash
+cd "$PRIA"
+```
+
+Use the full flash command on a blank board. It includes the bootloader, partition table, application, and web files. Keep USB accessible for recovery. The tested bootloader has no automatic rollback.
+
+## Join Wi-Fi
+
+1. On [first boot](https://rbouteiller.github.io/airplay-esp32/getting-started/first-boot/), join `ESP32-AirPlay-Setup` from a phone or computer. Open `http://192.168.4.1` if the setup page doesn't appear.
+2. Choose a name, enter the network details, and wait for the board to restart. Rejoin the same network. Find the board's address in your router.
+3. Disconnect USB and power the board from 24 V. Keep both drivers unplugged. Leave AirPlay paused.
+
+## Save the crossover and check the chip
+
+Set `HOST` to your board's address. The example uses a placeholder. Run these commands from the Pria repository root.
+
+```sh
+HOST=192.0.2.10
+python3 mk-ii/setup_pria.py load "$HOST" --drivers-disconnected
+```
+
+The loader replaces the saved filters. It mutes both outputs, selects the mono mix, writes separate filters, saves them, reloads them, and checks the values before unmuting. Keep the drivers disconnected if any step fails.
+
+Power the board off and back on. Wait for Wi-Fi, confirm the address, then check that the settings survived.
+
+```sh
+python3 mk-ii/setup_pria.py check "$HOST"
+```
+
+Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. The chip must be active for this check.
+
+```sh
+python3 mk-ii/setup_pria.py readback "$HOST"
+```
+
+Wait for `PASS: readback on Pria Mk II`. A pass confirms the board's settings, not the wiring. Stop playback, unplug power, and [resume assembly at step 4](build.md#wire-and-assemble). Repeat the checks after any firmware change or factory reset.
+
+| Setting | Woofer (A / L) | Tweeter (B / R) |
+|---|---:|---:|
+| Signal | (L + R) / 2 | (L + R) / 2 |
+| Filter slots | 15 | 15 |
+| Output trim | 0 dB | −5 dB |
+| Delay | 68 µs | 0 µs |
+
+The profile includes its level adjustment in the filter coefficients. Don't add another −23 dB. Use the 44.1 kHz profile only. Changing the sample rate moves the crossover.
+
+## First playback
+
+Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Start with the saved tune. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
+
+### Compare the optional controller
+
+Pause first. Choose **one** command per comparison. The controller reads 1.16 seconds ahead, so expect a delay after transport changes.
+
+| Command from the repository root | Result |
+|---|---|
+| `python3 mk-ii/control.py "$HOST" status` | Read the active mode and counters |
+| `python3 mk-ii/control.py "$HOST" cut` | Enable Pria8 EQ with a 2 dB cut at 3.1 kHz, Q 5 |
+| `python3 mk-ii/control.py "$HOST" original` | Keep Pria8 gain control and remove the cut |
+| `python3 mk-ii/control.py "$HOST" off` | Return to the measured startup tune |
+
+A restart keeps the crossover and turns extra gain off. The controller can add up to 10 dB. It reduces gain when it predicts excess woofer movement or amplifier demand. It can't sense actual cone travel or coil temperature. Avoid full-scale tones and sustained overloads. The earlier prototype sometimes restarted on near-silent test streams. The cause remains open.
+
+## If something goes wrong
+
+| Symptom | What to do |
+|---|---|
+| Setup page missing | Check the S3 Plus target and flash the full build, including the storage partition. |
+| Controller rejects the profile | Check the 24 V supply, digital gain, 44.1 kHz rate, routing, driver levels, and delay. Before reloading, unplug power, disconnect both drivers, and restart with the controller off. |
+| Readback says the amplifier is idle | Start a quiet stream to this receiver, wait a few seconds, then retry. |
+| One driver is silent | Stop, power down, and inspect its labeled pair. Recheck the profile with drivers unplugged. Never swap the tweeter onto the woofer output to test it. |
+| Audio breaks up | Lower the level, try the startup tune, and check the Wi-Fi signal. Rising underruns suggest a streaming problem. |
+| Board won't boot | Disconnect the drivers and use the [upstream flashing instructions](https://rbouteiller.github.io/airplay-esp32/getting-started/flashing/). Reinstall this build and verify the profile again. |
