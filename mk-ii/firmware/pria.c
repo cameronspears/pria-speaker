@@ -11,18 +11,21 @@
 // 12 dB of user attenuation precedes the prediction and the audio delay.
 #define STEP 84
 #define WINDOW 84
-#define HOLD 690
+#define HOLD 180
 #define BIN 30
-#define RAMP 34  // Spread gain changes over 65 ms.
+#define RAMP 34
+#define DYNAMIC_RAMP 48
+#define DYNAMIC_BINS 5  // 4 complete bins cover at least 229 ms of the 200 ms preview.
 #define BINS (1+(HOLD+BIN-1)/BIN)
 #define MAKEUP 3.162277660f
 #define DAC_GAIN 3.981071706f
 #define DEEP 275
 #define BASS 77
 #define CENTER (DEEP-1)
-#define MAX_MM 4.20f
-#define MAX_V 18.8f
-#define RMS_V 8.6f
+// Reserve margin for the band split and the bare 3.17 L enclosure.
+#define MAX_MM 3.93f
+#define MAX_V 17.9f
+#define RMS_V 8.46f
 
 // Symmetric triangular FIRs share a center. Store the two running sums
 // and rebase at each wrap to prevent cancellation drift.
@@ -59,11 +62,12 @@ static inline bands_t split(split_t *p,float x) {
     return (bands_t){dry,dry-p->b*(1.f/(DEEP*DEEP)),dry-p->d*(1.f/(BASS*BASS))};
 }
 typedef struct {
-    float env,allowed,limits[BINS],ramp[RAMP],target;
+    float env,allowed,limits[BINS],ramp[DYNAMIC_RAMP],target;
+    uint8_t cause[BINS];
     float power[WINDOW],sum,energy,mm,v,pcm;
 } lane_t;
 typedef struct {
-    float z[17][2],trim,eq[2],bass_eq[2],makeup,recovery;
+    float z[17][2],trim,eq[2],bass_eq[2],body_eq[2],makeup,recovery;
     pria_voice_t voice;
     unsigned rd,phase,index,bin,count,cursor;
     lane_t lane[3];
@@ -85,8 +89,15 @@ unsigned pria_trim_steps(void) { return atomic_load(&atten); }
 unsigned pria_upper_milli(void) { return atomic_load(&upper); }
 unsigned pria_kick_milli(void) { return atomic_load(&kick); }
 static atomic_uint generation, active, gain, blocks, cuts, max_um, faults;
+// Monotonic since boot, including across audio resets. Subtract snapshots.
+static atomic_uint counts[3][PRIA_CAUSES];
+unsigned pria_cause_blocks(unsigned band, unsigned cause) {
+    if (band>=3 || cause>=PRIA_CAUSES) return 0;
+    return atomic_load_explicit(&counts[band][cause],memory_order_relaxed);
+}
 static unsigned seen;
 void pria_reset(void) { atomic_fetch_add(&generation,1); }
+static inline bool dynamic_voice(pria_voice_t v) { return v==PRIA_DYNAMIC || v==PRIA_CLARITY || v==PRIA_CONCERT; }
 static atomic_uint voice_mode=PRIA_CUT;
 pria_voice_t pria_voice(void) { return (pria_voice_t)atomic_load(&voice_mode); }
 bool pria_presence_active(void) { return pria_voice()!=PRIA_ORIGINAL; }
@@ -124,21 +135,27 @@ static inline float stage(int i,float x) {
 // For gains d <= k <= u, the output is d*full + (k-d)*above
 // + (u-k)*high. Bound each term by its peak or RMS. Monotone
 // bounds make later reductions in any lane safe under this model.
-static void budget(float *limit,float full,float above,float high,float cap) {
+static void budget(float *limit,uint8_t *owner,pria_cause_t cause,float full,float above,float high,float cap) {
     above=fmaxf(above,high);
     full=fmaxf(full,above);
     if (full*s.makeup<=cap) return;
     float base=cap/full;
     float u=fminf(s.makeup,base+fminf(0.44f*cap,base*(full-high)*.45f)/fmaxf(high,1e-8f));
     float rest=cap-u*high;
-    float k=fminf(u,rest/fmaxf(above-high+0.84f*(full-above),1e-8f));
-    float d=0.84f*k;
+    // Reallocate travel gradually. Keep the original split for electrical limits.
+    float share=0.84f;
+    if (dynamic_voice(s.voice) && cause==PRIA_TRAVEL)
+        share-=0.26f*fminf(1.f,full*s.makeup/cap-1.f);
+    float k=fminf(u,rest/fmaxf(above-high+share*(full-above),1e-8f));
+    float d=share*k;
     if (k==u && full>above) d=fminf(k,(rest-k*(above-high))/(full-above));
     if (full==above) d=k;
     if (above==high && full==high) d=k=u;
-    limit[0]=fminf(limit[0],fmaxf(0,d));
-    limit[1]=fminf(limit[1],fmaxf(0,k));
-    limit[2]=fminf(limit[2],u);
+    float candidate[3]={fmaxf(0,d),fmaxf(0,k),u};
+    for (int b=0;b<3;b++) {
+        if (candidate[b]<limit[b]) owner[b]=cause;
+        limit[b]=fminf(limit[b],candidate[b]);
+    }
 }
 static inline void observe(lane_t *p,float mm,float v,float pcm) {
     p->mm=fmaxf(p->mm,fabsf(mm));
@@ -159,33 +176,54 @@ static void envelope(void) {
         }
         rms[b]=sqrtf(fmaxf(0,p->sum)/(STEP*WINDOW));
     }
-    budget(limit,l[0].mm,l[1].mm,l[2].mm,MAX_MM);
-    budget(limit,l[0].v,l[1].v,l[2].v,MAX_V);
-    budget(limit,l[0].pcm,l[1].pcm,l[2].pcm,32760.f*DAC_GAIN);
-    budget(limit,rms[0],rms[1],rms[2],RMS_V);
+    uint8_t owner[3]={0};
+    budget(limit,owner,PRIA_TRAVEL,l[0].mm,l[1].mm,l[2].mm,MAX_MM);
+    budget(limit,owner,PRIA_PEAK,l[0].v,l[1].v,l[2].v,MAX_V);
+    budget(limit,owner,PRIA_PCM,l[0].pcm,l[1].pcm,l[2].pcm,32760.f*DAC_GAIN);
+    const bool dynamic=dynamic_voice(s.voice);
+    // Fade in the reserve over the last 8 dB of the volume control.
+    float reserve=s.voice==PRIA_CONCERT ? fminf(1.f,fmaxf(0.f,(s.trim-0.4f)/0.6f)) : 0.f;
+    float recovery=s.recovery*(1.f+0.5f*reserve);
+    unsigned bins=dynamic ? DYNAMIC_BINS : BINS;
+    unsigned ramp=dynamic ? DYNAMIC_RAMP : RAMP;
+    // A longer gain transition needs a little more sustained voltage margin.
+    budget(limit,owner,PRIA_RMS,rms[0],rms[1],rms[2],dynamic ? 8.30f : RMS_V);
     unsigned um=(unsigned)(l[0].mm*1000);
     if (um>atomic_load(&max_um)) atomic_store(&max_um,um);
     if (s.count==BIN) {
-        s.bin=(s.bin+1)%BINS;
+        s.bin=(s.bin+1)%bins;
         s.count=0;
     }
     for (int b=0;b<3;b++) {
         lane_t *p=l+b;
         if (!s.count) p->limits[s.bin]=s.makeup;
+        if (limit[b]<p->limits[s.bin]) p->cause[s.bin]=owner[b];
         p->limits[s.bin]=fminf(p->limits[s.bin],limit[b]);
-        float ceiling=p->allowed+s.recovery;
-        for (unsigned i=0;i<BINS;i++)
-            if (p->limits[i]<ceiling) ceiling=p->limits[i];
+        float ceiling=p->allowed+recovery;
+        // Attribute the binding ceiling, including held minima, before smoothing.
+        unsigned cause=PRIA_RELEASE;
+        for (unsigned i=0;i<bins;i++) {
+            if (p->limits[i]<ceiling) {
+                ceiling=p->limits[i];
+                cause=p->cause[i];
+            }
+        }
+        if (ceiling>=s.makeup) cause=PRIA_FREE;
+        atomic_fetch_add_explicit(&counts[b][cause],1,memory_order_relaxed);
         p->allowed=ceiling;
+        // Cap only the deepest band after protection. Keep the original
+        // detector state so the counters still describe physical limits.
+        if (b==0 && reserve>0.f)
+            ceiling=fminf(ceiling,s.makeup-(s.makeup-1.95f)*reserve);
         p->ramp[s.cursor]=ceiling;
         float sum=0;
-        for (unsigned i=0;i<RAMP;i++) sum+=p->ramp[i];
-        p->target=sum/RAMP;
+        for (unsigned i=0;i<ramp;i++) sum+=p->ramp[i];
+        p->target=sum/ramp;
         p->mm=p->v=p->energy=p->pcm=0;
     }
     ++s.count;
     s.index=(s.index+1)%WINDOW;
-    s.cursor=(s.cursor+1)%RAMP;
+    s.cursor=(s.cursor+1)%ramp;
     atomic_fetch_add(&blocks,1);
     if (l[0].env<s.makeup*.988f) atomic_fetch_add(&cuts,1);
     atomic_store(&upper,(unsigned)(l[2].env*1000+.5f));
@@ -201,13 +239,13 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
         memset(&s,0,sizeof s);
         memset(ring,0,sizeof ring);
         s.voice=pria_voice();
-        // Same EQ, prediction limits, hold, preview and DAC gain in both modes.
-        s.makeup=s.voice==PRIA_DYNAMIC ? 2.818382931f : MAKEUP;
-        s.recovery=s.voice==PRIA_DYNAMIC ? 0.002200f : 0.001400f;
+        // Shared preview, EQ and DAC gain.
+        s.makeup=dynamic_voice(s.voice) ? 2.818382931f : MAKEUP;
+        s.recovery=dynamic_voice(s.voice) ? 0.004400f : 0.001400f;
         for (int b=0;b<3;b++) {
             lane_t *p=s.lane+b;
             p->env=p->allowed=p->target=s.makeup;
-            for (unsigned i=0;i<RAMP;i++) p->ramp[i]=s.makeup;
+            for (unsigned i=0;i<DYNAMIC_RAMP;i++) p->ramp[i]=s.makeup;
             for (unsigned i=0;i<BINS;i++) p->limits[i]=s.makeup;
         }
         s.trim=target;
@@ -234,11 +272,16 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
         s.trim+=(target-s.trim)*0.001100f;
         float sample=x*s.trim;
         // Shared mono EQ precedes both prediction and the driver split.
-        if (s.voice==PRIA_BALANCED || s.voice==PRIA_DYNAMIC) {
+        if (s.voice==PRIA_BALANCED || dynamic_voice(s.voice)) {
             static const float bass[5]=BASS_TRIM_COEFFS;
             sample=equalize(sample,bass,s.bass_eq);
         }
-        if (s.voice!=PRIA_ORIGINAL) {
+        if (s.voice==PRIA_CLARITY || s.voice==PRIA_CONCERT) {
+            static const float body[5]=CLARITY_BODY;
+            static const float presence[5]=CLARITY_PRESENCE;
+            sample=equalize(sample,body,s.body_eq);
+            sample=equalize(sample,presence,s.eq);
+        } else if (s.voice!=PRIA_ORIGINAL) {
             static const float presence[5]=PRESENCE_COEFFS;
             sample=equalize(sample,presence,s.eq);
         }

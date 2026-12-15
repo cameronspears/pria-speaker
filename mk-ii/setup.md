@@ -9,6 +9,12 @@
 
 [Build guide](build.md) · [Measured profile](profile.json) · [Measurements](measurements.md)
 
+## Firmware release
+
+**Pria10a** starts in Concert. We switched the prototype to Clarity, restarted it and verified that Concert returned with all 30 filters, the 68 µs woofer delay and zero controller faults. Clarity remains available while playback is paused.
+
+The [firmware source](firmware/) and [profile](profile.json) go together. If you already built Pria, start with a fresh `../pria-airplay` folder for this release. The [setup tool](setup_pria.py) checks the firmware version before it writes to the board.
+
 ## Check your kit
 
 You need the Louder ESP32-S3 Plus with 8 MB flash, a USB data cable, a 24 V supply, a trusted 2.4 GHz Wi-Fi network, and an AirPlay source. The setup commands below use a macOS or Linux shell with Git and Python 3.10 or newer.
@@ -19,7 +25,7 @@ Before reflashing or resetting the board, unplug power and disconnect both drive
 
 ## Check the profile offline
 
-Download the project with Git. If you already have the files, open a terminal in the folder containing `mk-ii` and skip these two commands.
+Download the project with Git. If you already have the current Pria files, open a terminal in the folder containing `mk-ii` and skip these two commands.
 
 ```sh
 git clone https://github.com/cameronspears/pria-speaker.git
@@ -86,7 +92,7 @@ python3 mk-ii/setup_pria.py check "$HOST"
 python3 mk-ii/control.py "$HOST" status
 ```
 
-Check that `enabled`, `dynamic`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, Pria8f enables Dynamic only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
+Check that `enabled`, `concert`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, Pria10a enables Concert only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
 
 Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. The chip must be active for this check.
 
@@ -107,22 +113,26 @@ The profile includes its level adjustment in the filter coefficients. Don't add 
 
 ## First playback
 
-Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Dynamic starts automatically and can add up to 9 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
+Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Concert starts automatically and can add up to 9 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
 
-### Compare listening modes
+### Switch modes
 
-Pause first. Choose **one** command per comparison. The controller reads 1.16 seconds ahead, so expect a delay after transport changes.
+Pause playback first. Concert and Clarity share the same EQ and 200 ms preview. A normal restart restores Concert.
 
 | Command from the repository root | Result |
 |---|---|
-| `python3 mk-ii/control.py "$HOST" status` | Read the active mode and counters |
-| `python3 mk-ii/control.py "$HOST" dynamic` | Restore the default mode with up to 9 dB of gain and faster recovery |
-| `python3 mk-ii/control.py "$HOST" balanced` | Switch to the previous default with up to 10 dB of gain and slower recovery |
-| `python3 mk-ii/control.py "$HOST" cut` | Keep only the 3.1 kHz cut |
-| `python3 mk-ii/control.py "$HOST" original` | Keep Pria8 gain control and remove both cuts |
-| `python3 mk-ii/control.py "$HOST" off` | Use the measured crossover and EQ without extra gain |
+| `python3 mk-ii/control.py "$HOST" status` | Check the active mode and fault count |
+| `python3 mk-ii/control.py "$HOST" concert` | Return to Concert |
+| `python3 mk-ii/control.py "$HOST" clarity` | Try the fallback with more boost on quiet bass at high volume |
+| `python3 mk-ii/control.py "$HOST" off` | Keep the crossover and amplifier EQ without extra gain |
 
-Dynamic and Balanced both cut 145 Hz by 3 dB (Q 1.6) and 3.1 kHz by 2 dB (Q 5). A normal restart restores Dynamic. After a crash or brownout the controller stays off. The controller reduces gain when it predicts excess woofer movement or amplifier demand. It can't sense actual cone travel or coil temperature. Avoid full-scale tones and sustained overloads. The earlier prototype sometimes restarted on near-silent test streams. The cause remains open.
+To check what limits a loud passage, start playback at a comfortable level and run the following command. It reads counters without recording audio.
+
+```sh
+python3 mk-ii/control.py "$HOST" limits --seconds 20
+```
+
+[Read the results](measurements.md#what-limits-the-kick-drum). Pria estimates cone movement and amplifier demand. It can't measure coil temperature or actual cone travel. Avoid sustained overload and full-scale test tones. An earlier prototype sometimes restarted during near-silent streams. We haven't isolated the cause.
 
 ## If something goes wrong
 

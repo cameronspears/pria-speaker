@@ -22,9 +22,9 @@ def replace(path,needle,replacement,count=1):
     if text.count(needle)!=count:
         raise ValueError(f'Unexpected firmware base: {path} {needle}')
     path.write_text(text.replace(needle,replacement))
-if (root/'version.txt').read_text().strip() not in ('0.3.0','0.3.0-pria8eq','0.3.0-pria8b','0.3.0-pria8d','0.3.0-pria8e','0.3.0-pria8f'):
+if (root/'version.txt').read_text().strip() != '0.3.0':
     raise ValueError('Check firmware version')
-(root/'version.txt').write_text('0.3.0-pria8f\n')
+(root/'version.txt').write_text('0.3.0-pria10a\n')
 for name in ('pria.c','pria.h','pria_web.h','pria_model.h'):
     shutil.copyfile(here/name,audio/name)
 
@@ -41,7 +41,7 @@ replace(source,'static const void *delayed(void *words, size_t frames) {','''sta
 replace(source,'  return ESP_OK;\n}\n\nvoid audio_output_start(void) {','''  // Keep the controller off after a crash or brownout.
   esp_reset_reason_t reason = esp_reset_reason();
   if (reason == ESP_RST_POWERON || reason == ESP_RST_SW || reason == ESP_RST_EXT)
-    pria_activate(PRIA_DYNAMIC);
+    pria_activate(PRIA_CONCERT);
   return ESP_OK;
 }
 

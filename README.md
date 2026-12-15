@@ -13,6 +13,8 @@
 
 [Build guide](mk-ii/build.md) · [Print files](mk-ii/print/) · [Firmware and setup](mk-ii/setup.md) · [Measurements](mk-ii/measurements.md)
 
+**Concert is the default.** The [Mk II firmware](mk-ii/firmware/) gives quiet bass less boost near maximum volume. That leaves more room for the next kick drum. A normal restart brings Concert back. [Install and check the firmware](mk-ii/setup.md).
+
 ## Before you buy anything
 
 - **About $118 in parts** at the example US prices. [Price your build](mk-ii/build.md#shopping-list).
@@ -34,19 +36,15 @@
 
 ## How it measures
 
-**Dynamic is the default.** In simulation, the quieter passage before each bass hit dropped by 1 dB while the hits stayed about as loud. It also brings the bass back faster after a peak. [Switch to Balanced](mk-ii/setup.md#compare-listening-modes) for the previous sound. A normal restart restores Dynamic.
+![Estimated Concert response from 20 Hz to 20 kHz over the measured room reference. Below 50 Hz the readings are unreliable.](mk-ii/images/concert.png)
 
-The charts below show **Balanced**. Dynamic uses the same EQ, crossover and delay. Its gain changes with the music. [See the simulated comparison](mk-ii/measurements.md#dynamic-and-balanced).
+The blue line estimates Concert at moderate volume. It combines six microphone sweeps at 30 inches with the new EQ. The gray line shows the measured reference. Both include the room. Below 50 Hz, background noise obscures the roll-off.
 
-![Pria Mk II in Balanced mode from 20 Hz to 20 kHz at 30 inches. The dashed section below 50 Hz has low confidence.](mk-ii/images/full.png)
+![A 6.02 dB input step produced 5.26 dB in Concert and 3.83 dB in Clarity in simulation.](mk-ii/images/contrast.png)
 
-I measured six sweeps with a calibrated UMIK-1 at 30 inches. The curve includes room reflections. I used 1/3-octave smoothing so you can see the broad bass rise. Below 50 Hz, room noise makes it hard to tell how much sound came from Pria.
+Across four simulations, a 6.02 dB input rise produced a median rise of **5.26 dB in Concert** and 3.83 dB in Clarity. Most of the difference came from leaving quieter passages quieter. At maximum volume the woofer still limits how hard the bass can hit.
 
-![The previous and Balanced tunes compared from 50 to 400 Hz. Most of the change falls between 125 and 200 Hz.](mk-ii/images/balanced.png)
-
-In a separate comparison, I applied the same 145 Hz cut on the Mac. It took **2.7 dB** out of the 125–160 Hz band and **0.7 dB** out of 70–100 Hz. I haven't measured maximum clean SPL.
-
-[See the crossover, distortion and earlier off-axis measurements](mk-ii/measurements.md) · [Download the six sweeps and smoothed curves](mk-ii/data/full.csv) · [Compare modes](mk-ii/setup.md#compare-listening-modes)
+[Measurements and test methods](mk-ii/measurements.md) · [Response data](mk-ii/data/concert.csv) · [Live controller readings](mk-ii/data/limits.csv)
 
 ## Already built the original?
 
