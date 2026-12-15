@@ -73,6 +73,7 @@ Set `HOST` to your board's address. The example uses a placeholder. Run these co
 
 ```sh
 HOST=192.0.2.10
+python3 mk-ii/control.py "$HOST" off
 python3 mk-ii/setup_pria.py load "$HOST" --drivers-disconnected
 ```
 
@@ -82,7 +83,10 @@ Power the board off and back on. Wait for Wi-Fi, confirm the address, then check
 
 ```sh
 python3 mk-ii/setup_pria.py check "$HOST"
+python3 mk-ii/control.py "$HOST" status
 ```
+
+Check that `enabled`, `balanced`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, Pria8d enables Balanced only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
 
 Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. The chip must be active for this check.
 
@@ -103,28 +107,29 @@ The profile includes its level adjustment in the filter coefficients. Don't add 
 
 ## First playback
 
-Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Start with the saved tune. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
+Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Balanced starts automatically and can add up to 10 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
 
-### Compare the optional controller
+### Compare listening modes
 
 Pause first. Choose **one** command per comparison. The controller reads 1.16 seconds ahead, so expect a delay after transport changes.
 
 | Command from the repository root | Result |
 |---|---|
 | `python3 mk-ii/control.py "$HOST" status` | Read the active mode and counters |
-| `python3 mk-ii/control.py "$HOST" cut` | Enable Pria8 EQ with a 2 dB cut at 3.1 kHz, Q 5 |
-| `python3 mk-ii/control.py "$HOST" original` | Keep Pria8 gain control and remove the cut |
-| `python3 mk-ii/control.py "$HOST" off` | Return to the measured startup tune |
+| `python3 mk-ii/control.py "$HOST" balanced` | Restore the default cuts of 3 dB at 145 Hz (Q 1.6) and 2 dB at 3.1 kHz (Q 5) |
+| `python3 mk-ii/control.py "$HOST" cut` | Keep only the 3.1 kHz cut |
+| `python3 mk-ii/control.py "$HOST" original` | Keep Pria8 gain control and remove both cuts |
+| `python3 mk-ii/control.py "$HOST" off` | Use the measured crossover and EQ without extra gain |
 
-A restart keeps the crossover and turns extra gain off. The controller can add up to 10 dB. It reduces gain when it predicts excess woofer movement or amplifier demand. It can't sense actual cone travel or coil temperature. Avoid full-scale tones and sustained overloads. The earlier prototype sometimes restarted on near-silent test streams. The cause remains open.
+A normal restart restores Balanced. The controller reduces gain when it predicts excess woofer movement or amplifier demand. It can't sense actual cone travel or coil temperature. Avoid full-scale tones and sustained overloads. The earlier prototype sometimes restarted on near-silent test streams. The cause remains open.
 
 ## If something goes wrong
 
 | Symptom | What to do |
 |---|---|
 | Setup page missing | Check the S3 Plus target and flash the full build, including the storage partition. |
-| Controller rejects the profile | Check the 24 V supply, digital gain, 44.1 kHz rate, routing, driver levels, and delay. Before reloading, unplug power, disconnect both drivers, and restart with the controller off. |
+| Controller rejects the profile | Check the 24 V supply, digital gain, 44.1 kHz rate, routing, driver levels, and delay. Pause playback, unplug power and disconnect both drivers. Reconnect power, wait for Wi-Fi and run the `off` command before loading. |
 | Readback says the amplifier is idle | Start a quiet stream to this receiver, wait a few seconds, then retry. |
 | One driver is silent | Stop, power down, and inspect its labeled pair. Recheck the profile with drivers unplugged. Never swap the tweeter onto the woofer output to test it. |
-| Audio breaks up | Lower the level, try the startup tune, and check the Wi-Fi signal. Rising underruns suggest a streaming problem. |
+| Audio breaks up | Lower the level, try the measured tune with the controller off, and check the Wi-Fi signal. Rising underruns suggest a streaming problem. |
 | Board won't boot | Disconnect the drivers and use the [upstream flashing instructions](https://rbouteiller.github.io/airplay-esp32/getting-started/flashing/). Reinstall this build and verify the profile again. |

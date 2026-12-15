@@ -42,7 +42,7 @@ def connect(host):
 
 def preflight(api):
     info = api("system/info")["info"]
-    require(info["firmware_version"].startswith("0.3.0-pria8eq"), "Flash the Mk II firmware first")
+    require(info["firmware_version"].startswith("0.3.0-pria8d"), "Flash the Mk II firmware first")
     require(23000 <= api("audio/digital-gain")["supply_mv"] <= 25000, "Check the 24 V supply")
     bq = api("bq")
     amp = bq["amps"][0]
@@ -71,7 +71,7 @@ def verify(api, muted=False):
 
 def install(api):
     require(api("status")["state"] != "playing", "Pause playback")
-    require(not api("pria")["enabled"], "Switch off the optional controller")
+    require(not api("pria")["enabled"], "Pause playback and turn the controller off before loading")
     def mute(state):
         for ch in (0, 1):
             api("bq", dict(dev=0, out=ch, mute=state))

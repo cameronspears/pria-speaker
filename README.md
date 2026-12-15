@@ -34,15 +34,17 @@
 
 ## How it measures
 
-![Estimated on-axis response from 48 Hz to 12 kHz with a broad rise around 95 Hz](mk-ii/images/combined.png)
+**Balanced is the default.** Pria checks the crossover, driver levels, delay and power supply before turning on extra gain. It came back in Balanced after the firmware update and again after a second restart.
 
-The estimate shows a broad rise around 95 Hz. The blue part estimates how the woofer sounds at a distance. The green part uses a 2.6 ms window to reduce room reflections. [See the method, listening-seat results, and earlier 20 Hz to 20 kHz sweeps](mk-ii/measurements.md#frequency-response).
+![Pria Mk II in Balanced mode from 20 Hz to 20 kHz at 30 inches. The dashed section below 50 Hz has low confidence.](mk-ii/images/full.png)
 
-![Measured relative response on axis and 30 degrees to either side, from 800 Hz to 12 kHz](mk-ii/images/response.png)
+I measured six sweeps with a calibrated UMIK-1 at 30 inches. The curve includes room reflections. I used 1/3-octave smoothing so you can see the broad bass rise. Below 50 Hz, room noise makes it hard to tell how much sound came from Pria.
 
-Across these three angles, the revised filters reduced response variation from **1.29 to 0.84 dB RMS**. A separate [test at three heights](mk-ii/measurements.md#why-the-woofer-gets-a-delay) showed why the woofer needs a 68 µs delay.
+![The previous and Balanced tunes compared from 50 to 400 Hz. Most of the change falls between 125 and 200 Hz.](mk-ii/images/balanced.png)
 
-[See the bass response, distortion, listening positions, and data](mk-ii/measurements.md). These are measurements of one build. I haven't measured maximum clean SPL or the final optional EQ cut with the microphone.
+In a separate comparison, I applied the same 145 Hz cut on the Mac. It took **2.7 dB** out of the 125–160 Hz band and **0.7 dB** out of 70–100 Hz. I haven't measured maximum clean SPL.
+
+[See the crossover, distortion and earlier off-axis measurements](mk-ii/measurements.md) · [Download the six sweeps and smoothed curves](mk-ii/data/full.csv) · [Compare modes](mk-ii/setup.md#compare-listening-modes)
 
 ## Already built the original?
 

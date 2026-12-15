@@ -22,9 +22,9 @@ def replace(path,needle,replacement,count=1):
     if text.count(needle)!=count:
         raise ValueError(f'Unexpected firmware base: {path} {needle}')
     path.write_text(text.replace(needle,replacement))
-if (root/'version.txt').read_text().strip() not in ('0.3.0','0.3.0-pria8eq'):
+if (root/'version.txt').read_text().strip() not in ('0.3.0','0.3.0-pria8eq','0.3.0-pria8b','0.3.0-pria8d'):
     raise ValueError('Check firmware version')
-(root/'version.txt').write_text('0.3.0-pria8eq\n')
+(root/'version.txt').write_text('0.3.0-pria8d\n')
 for name in ('pria.c','pria.h','pria_web.h','pria_model.h'):
     shutil.copyfile(here/name,audio/name)
 
@@ -36,6 +36,13 @@ replace(source,'#include "audio_delay.h"','''#include "audio_delay.h"
 #endif''')
 replace(source,'static const void *delayed(void *words, size_t frames) {','''static const void *delayed(void *words, size_t frames) {
   pria_process((int16_t *)words, frames, s_output_rate);''')
+# Run exactly once after the amplifier, mono routing and saved delays load.
+replace(source,'  return ESP_OK;\n}\n\nvoid audio_output_start(void) {','''  extern void pria_boot_balanced(void);
+  pria_boot_balanced();
+  return ESP_OK;
+}
+
+void audio_output_start(void) {''')
 replace(source,'audio_delay_reset();','pria_reset(); audio_delay_reset();',3)
 replace(source,'audio_delay_set_rate(rate);','pria_reset(); audio_delay_set_rate(rate);')
 replace(source,'uint32_t audio_output_get_hardware_latency_us(void) {','''static uint32_t pria_latency(void) {

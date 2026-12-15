@@ -63,8 +63,8 @@ typedef struct {
     float power[WINDOW],sum,energy,mm,v,pcm;
 } lane_t;
 typedef struct {
-    float z[17][2],trim,eq[2];
-    bool cut;
+    float z[17][2],trim,eq[2],bass_eq[2];
+    pria_voice_t voice;
     unsigned rd,phase,index,bin,count,cursor;
     lane_t lane[3];
     split_t audio, voltage, motion;
@@ -87,11 +87,20 @@ unsigned pria_kick_milli(void) { return atomic_load(&kick); }
 static atomic_uint generation, active, gain, blocks, cuts, max_um, faults;
 static unsigned seen;
 void pria_reset(void) { atomic_fetch_add(&generation,1); }
-static atomic_bool presence_cut=true;
-bool pria_presence_active(void) { return atomic_load(&presence_cut); }
-void pria_presence(bool cut) {
-    atomic_store(&presence_cut,cut);
+static atomic_uint voice_mode=PRIA_CUT;
+pria_voice_t pria_voice(void) { return (pria_voice_t)atomic_load(&voice_mode); }
+bool pria_presence_active(void) { return pria_voice()!=PRIA_ORIGINAL; }
+void pria_set_voice(pria_voice_t voice) {
+    atomic_store(&voice_mode,voice);
     pria_reset();
+}
+void pria_presence(bool cut) { pria_set_voice(cut ? PRIA_CUT : PRIA_ORIGINAL); }
+
+static inline float equalize(float x, const float c[5], float z[2]) {
+    float y=c[0]*x+z[0];
+    z[0]=c[1]*x+c[3]*y+z[1];
+    z[1]=c[2]*x+c[4]*y;
+    return y;
 }
 bool pria_enabled(void) { return atomic_load(&active)!=0; }
 void pria_enable(bool on) {
@@ -198,7 +207,7 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
             for (unsigned i=0;i<BINS;i++) p->limits[i]=MAKEUP;
         }
         s.trim=target;
-        s.cut=pria_presence_active();
+        s.voice=pria_voice();
         seen=gen;
         atomic_store(&max_um,0);
         atomic_store(&blocks,0);
@@ -222,12 +231,13 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
         s.trim+=(target-s.trim)*0.001100f;
         float sample=x*s.trim;
         // Shared mono EQ precedes both prediction and the driver split.
-        if (s.cut) {
-            static const float c[5]=PRESENCE_COEFFS;
-            float y=c[0]*sample+s.eq[0];
-            s.eq[0]=c[1]*sample+c[3]*y+s.eq[1];
-            s.eq[1]=c[2]*sample+c[4]*y;
-            sample=y;
+        if (s.voice==PRIA_BALANCED) {
+            static const float bass[5]=BASS_TRIM_COEFFS;
+            sample=equalize(sample,bass,s.bass_eq);
+        }
+        if (s.voice!=PRIA_ORIGINAL) {
+            static const float presence[5]=PRESENCE_COEFFS;
+            sample=equalize(sample,presence,s.eq);
         }
         float v=sample*(22.8f/32768.0f);
         for (int j=0;j<15;++j) v=stage(j,v);

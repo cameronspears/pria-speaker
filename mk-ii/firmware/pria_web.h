@@ -31,6 +31,24 @@ static bool pria_matches(void) {
     return true;
 }
 
+static bool pria_activate(pria_voice_t voice) {
+    if (!pria_matches() || pria_faults()) return false;
+    if (voice!=pria_voice()) pria_set_voice(voice);
+    if (!pria_enabled()) {
+        pria_enable(true);
+        dac_pria_switch(true);
+    }
+    return true;
+}
+
+void pria_boot_balanced(void);
+void pria_boot_balanced(void) {
+    // Leave the controller off after a crash or brownout.
+    esp_reset_reason_t reason=esp_reset_reason();
+    if (reason==ESP_RST_POWERON || reason==ESP_RST_SW || reason==ESP_RST_EXT)
+        pria_activate(PRIA_BALANCED);
+}
+
 static esp_err_t pria_handler(httpd_req_t *req) {
     if (req->method==HTTP_POST) {
         char *body=recv_body(req,64);
@@ -38,21 +56,20 @@ static esp_err_t pria_handler(httpd_req_t *req) {
         free(body);
         const cJSON *param=cJSON_GetObjectItemCaseSensitive(obj,"enabled");
         const cJSON *eq=cJSON_GetObjectItemCaseSensitive(obj,"presence_cut");
-        bool valid=cJSON_IsBool(param) && (!eq || cJSON_IsBool(eq)), want=cJSON_IsTrue(param);
-        bool cut=eq?cJSON_IsTrue(eq):pria_presence_active();
+        const cJSON *bass=cJSON_GetObjectItemCaseSensitive(obj,"balanced");
+        bool valid=cJSON_IsBool(param) && (!eq || cJSON_IsBool(eq)) &&
+                   (!bass || (cJSON_IsTrue(bass) && !eq && cJSON_IsTrue(param)));
+        bool want=cJSON_IsTrue(param);
+        pria_voice_t voice=bass ? PRIA_BALANCED :
+            eq ? (cJSON_IsTrue(eq) ? PRIA_CUT : PRIA_ORIGINAL) : pria_voice();
         cJSON_Delete(obj);
-        if (!valid) return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Expected enabled boolean");
-        if (pria_enabled()!=want || (want && cut!=pria_presence_active())) {
+        if (!valid) return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Invalid enabled or EQ selection");
+        if (pria_enabled()!=want || (want && voice!=pria_voice())) {
             if (playback_events_any_playing())
                 return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Pause playback to switch");
             if (want) {
-                if (!pria_matches() || pria_faults())
+                if (!pria_activate(voice))
                     return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Check measured profile, rate and supply");
-                if (cut!=pria_presence_active()) pria_presence(cut);
-                if (!pria_enabled()) {
-                    pria_enable(true);
-                    dac_pria_switch(true);
-                }
             } else {
                 dac_pria_switch(false);
                 pria_enable(false);
@@ -60,12 +77,12 @@ static esp_err_t pria_handler(httpd_req_t *req) {
         }
     }
     bool on=pria_enabled();
-    char out[384];
+    char out[448];
     snprintf(out,sizeof out,
-        "{\"success\":true,\"enabled\":%s,\"presence_cut\":%s,\"profile_ok\":%s,\"gain_milli\":%u,"
+        "{\"success\":true,\"enabled\":%s,\"presence_cut\":%s,\"balanced\":%s,\"profile_ok\":%s,\"gain_milli\":%u,"
         "\"blocks\":%u,\"reduced_blocks\":%u,\"max_input_model_um\":%u,"
         "\"faults\":%u,\"underruns\":%u,\"delay_ms\":%u,\"upper_milli\":%u,\"kick_milli\":%u,\"trim_steps\":%u}",
-        on?"true":"false",(on && pria_presence_active())?"true":"false",pria_matches()?"true":"false",on?pria_gain_milli():1000,
+        on?"true":"false",(on && pria_presence_active())?"true":"false",(on && pria_voice()==PRIA_BALANCED)?"true":"false",pria_matches()?"true":"false",on?pria_gain_milli():1000,
         pria_blocks(),pria_cut_blocks(),pria_max_um(),pria_faults(),
         (unsigned)audio_output_get_underruns(),on?PRIA_DELAY_MS:0,
         on?pria_upper_milli():1000,on?pria_kick_milli():1000,pria_trim_steps());

@@ -6,6 +6,52 @@ One sealed cabinet, no batting, one calibrated miniDSP UMIK-1, and one room. The
 
 ## Frequency response
 
+### Balanced from 20 Hz to 20 kHz
+
+![Median in-room response of six Balanced sweeps. The dashed line below 50 Hz includes substantial background noise.](images/full.png)
+
+I pointed the calibrated UMIK-1 at the midpoint between the drivers, 30 inches from the front panel. Pria8d ran in Balanced mode after a restart. Both sets of three sweeps finished without a reported audio dropout. I excluded the interrupted attempts.
+
+**The dashed section is unreliable.** Below 50 Hz the microphone picked up enough background noise to obscure the roll-off. The axis spans 20 Hz to 20 kHz. Don't read 20 Hz as the speaker's bass limit.
+
+[Download all six sweeps, the noise estimates and both smoothing widths](data/full.csv)
+
+<details>
+<summary>How to reproduce the charts</summary>
+
+1. The Mac sent three-second logarithmic sweeps over AirPlay at 44.1 kHz. The signal swept from 16 Hz to 21.6 kHz to leave room at the ends. Peak input was 6.7% with the receiver at 0 dB. The mic recorded at 48 kHz.
+2. I recovered the impulse response with an inverse sweep, aligned each pass to its main peak and applied the mic calibration. The in-room window extends from 50 ms before to 300 ms after the peak. The short window extends from 1 ms before to 2.6 ms after it.
+3. The CSV has 721 evenly spaced points on a log frequency axis. For each pass, subtract its mean level from 800 to 1,600 Hz. Take the median of those six relative levels at each frequency. The two noise estimates use the first 3.2 seconds before each set. The margin compares the unnormalized median to the higher noise estimate.
+4. I compared [fractional-octave smoothing widths](https://www.roomeqwizard.com/help/help_en-GB/html/graph.html). The overview averages dB with Gaussian weights, 1/3 octave wide at half height. Use 1/6 octave for detail. Truncate at 0.6 octave on either side and normalize the weights at the ends. Above 50 Hz the two independently smoothed sets differed by a median of 0.11 dB.
+
+</details>
+
+### Crossover and treble
+
+![Short-window Balanced measurement with a 1/6-octave curve over the unsmoothed median](images/direct.png)
+
+The short window reduces reflections. It can't resolve low bass, so I limited this chart to 800 Hz through 12 kHz. The unsmoothed median varied by **0.84 dB RMS** around the midrange reference on axis. The gray trace shows the dips near 4 and 8.5 kHz that smoothing softens.
+
+### What Balanced changed
+
+![In-room response before and after the 145 Hz adjustment at the same volume](images/balanced.png)
+
+This paired test used the same 30-inch position and the same 3.1 kHz cut for both settings. Before installing Pria8d, I applied the 145 Hz cut on the Mac ahead of the Pria8 controller. I alternated the settings and reversed the order. The chart shows two passes per setting at 16% peak input and −7.5 dB receiver volume.
+
+| Band | Previous tune | Balanced | Change |
+|---|---:|---:|---:|
+| 70–100 Hz | +4.53 dB | +3.82 dB | −0.71 dB |
+| 125–160 Hz | +10.23 dB | +7.54 dB | −2.69 dB |
+| 160–200 Hz | +8.96 dB | +6.83 dB | −2.13 dB |
+
+The table averages unsmoothed dB values within each band after subtracting the 800–1,600 Hz reference. The chart uses 1/3-octave smoothing. The [tone checks](data/center-tones.csv) also include a 135 Hz alternative. At 100 Hz it removed 1.65 dB, compared with 0.99 dB for the 145 Hz cut. That's why I chose 145 Hz.
+
+[Compare the four normalized passes](data/balanced.csv) · [Switch listening modes](setup.md#compare-listening-modes)
+
+## Earlier measurements
+
+The following tests document the saved crossover and the tuning process. They predate Balanced. The listening seat, close-up woofer and off-axis measurements each answer a different question.
+
 ### Estimated on-axis response
 
 ![Smoothed estimate from 48 Hz to 12 kHz with the original estimate in gray](images/combined.png)
@@ -40,7 +86,7 @@ These [two sweeps](data/desk-full.csv) predate the saved tune. Both use the same
 
 ### Gated response at three angles
 
-![Measured startup response at the center and 30 degrees left and right](images/response.png)
+![Earlier measured response at the center and 30 degrees left and right](images/response.png)
 
 I placed the speaker at the desk edge and pointed the mic between the drivers from 30 inches away. For the side measurements, the mic sat 15 inches to either side and 26 inches out. I checked the diagonal with a tape measure and repeated both sides.
 
@@ -62,7 +108,7 @@ I moved the mic to 1 inch from the woofer dome. At 32% peak input, 56 Hz measure
 
 The [bass data](data/bass.csv) include all five input levels. The Mac sent 250 ms bursts over AirPlay at 44.1 kHz, with 150 ms pauses. Receiver volume was −5.62 dB. Percentages in the legend describe digital peak input, separate from the volume slider.
 
-Each point averages an ascending and descending pass. The distortion trace combines harmonics 2 through 5 by root sum of squares. At 88% input, the result was **7.34% at 56 Hz** and **1.71% at 100 Hz**. That difference is one reason the optional controller backs off deep bass before reducing gain at higher frequencies.
+Each point averages an ascending and descending pass. The distortion trace combines harmonics 2 through 5 by root sum of squares. At 88% input, the result was **7.34% at 56 Hz** and **1.71% at 100 Hz**. That difference is one reason the controller backs off deep bass before reducing gain at higher frequencies.
 
 ## Why the woofer gets a delay
 
@@ -72,13 +118,13 @@ I tried four woofer delays with the earlier EQ. The mic stayed 30 inches out at 
 
 [Delay sweeps](data/delay.csv)
 
-## Why there's a second listening mode
+## Why we cut 3.1 kHz
 
 ![Measured response compared with the predicted effect of the 3.1 kHz cut](images/presence.png)
 
-A listener described the treble as whiny. All three angles showed a small rise near 3.1 kHz. The optional `cut` mode applies a narrow [peaking filter](https://www.w3.org/TR/audio-eq-cookbook/) to both drivers before the crossover. It lowers the level at 3.1 kHz by 2 dB with Q 5.
+A listener described the treble as whiny. All three angles showed a small rise near 3.1 kHz. Balanced includes this cut by default. The `cut` mode keeps only this adjustment. Both apply a narrow [peaking filter](https://www.w3.org/TR/audio-eq-cookbook/) to both drivers before the crossover. It lowers the level at 3.1 kHz by 2 dB with Q 5.
 
-The blue line shows the calculated change to the on-axis curve at fixed gain. We verified the filter in software. We haven't repeated the mic sweeps with it active. Try [both modes](setup.md#compare-the-optional-controller) at the same volume.
+The blue line shows the calculated change to the on-axis curve at fixed gain. We verified the filter in software. The [new gated measurement](measurements.md#crossover-and-treble) includes this cut and the 145 Hz adjustment.
 
 ## What the simulation tells you
 
