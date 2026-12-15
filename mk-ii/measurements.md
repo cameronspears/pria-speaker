@@ -4,13 +4,28 @@ One sealed cabinet, no batting, one calibrated miniDSP UMIK-1, and one room. The
 
 [Build guide](build.md) · [Setup](setup.md) · [Download the data](data/)
 
+## Dynamic and Balanced
+
+Dynamic is the startup mode. It uses the same filters as Balanced and reduces the maximum boost from 10 to 9 dB. It lets the gain recover faster after a peak. The microphone charts below show Balanced. The following comparison uses the controller code on a computer.
+
+| Median of 12 simulated bass hits | Balanced | Dynamic |
+|---|---:|---:|
+| Gain before the hit | 6.02 dB | 5.02 dB |
+| Gain during the hit | 3.28 dB | 3.28 dB |
+| Gain lost during the hit | 2.40 dB | 1.40 dB |
+| Gain still missing 0.7 to 1.1 seconds after the hit began | 1.16 dB | 0.14 dB |
+
+The hits stayed about as loud while the quieter passage dropped by 1 dB. For each hit I subtracted the gain during the hit from the gain before it, then took the median of those differences. That's why subtracting the first two rows gives a different number.
+
+The [pulse data](data/dynamics.csv) cover 56, 68, 79 and 96 Hz at three input levels. I measured gain below 150 Hz with 3.5 dB of input attenuation. The [270 stress comparisons](data/dynamics_stress.csv) include 128 broadband tests and 142 single-frequency bursts and overloads. The `base` columns refer to Balanced. Dynamic reached a modeled 4.39 mm and 19.21 V peak under overload. Both exceed the design targets. These tests don't establish maximum clean SPL.
+
 ## Frequency response
 
 ### Balanced from 20 Hz to 20 kHz
 
 ![Median in-room response of six Balanced sweeps. The dashed line below 50 Hz includes substantial background noise.](images/full.png)
 
-I pointed the calibrated UMIK-1 at the midpoint between the drivers, 30 inches from the front panel. Pria8d ran in Balanced mode after a restart. Both sets of three sweeps finished without a reported audio dropout. I excluded the interrupted attempts.
+I pointed the calibrated UMIK-1 at the midpoint between the drivers, 30 inches from the front panel. I recorded these sweeps on Pria8d, which started in Balanced. Both sets of three sweeps finished without a reported audio dropout. I excluded the interrupted attempts.
 
 **The dashed section is unreliable.** Below 50 Hz the microphone picked up enough background noise to obscure the roll-off. The axis spans 20 Hz to 20 kHz. Don't read 20 Hz as the speaker's bass limit.
 

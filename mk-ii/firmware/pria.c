@@ -63,7 +63,7 @@ typedef struct {
     float power[WINDOW],sum,energy,mm,v,pcm;
 } lane_t;
 typedef struct {
-    float z[17][2],trim,eq[2],bass_eq[2];
+    float z[17][2],trim,eq[2],bass_eq[2],makeup,recovery;
     pria_voice_t voice;
     unsigned rd,phase,index,bin,count,cursor;
     lane_t lane[3];
@@ -127,9 +127,9 @@ static inline float stage(int i,float x) {
 static void budget(float *limit,float full,float above,float high,float cap) {
     above=fmaxf(above,high);
     full=fmaxf(full,above);
-    if (full*MAKEUP<=cap) return;
+    if (full*s.makeup<=cap) return;
     float base=cap/full;
-    float u=fminf(MAKEUP,base+fminf(0.44f*cap,base*(full-high)*.45f)/fmaxf(high,1e-8f));
+    float u=fminf(s.makeup,base+fminf(0.44f*cap,base*(full-high)*.45f)/fmaxf(high,1e-8f));
     float rest=cap-u*high;
     float k=fminf(u,rest/fmaxf(above-high+0.84f*(full-above),1e-8f));
     float d=0.84f*k;
@@ -148,7 +148,7 @@ static inline void observe(lane_t *p,float mm,float v,float pcm) {
 }
 static void envelope(void) {
     lane_t *l=s.lane;
-    float limit[3]={MAKEUP,MAKEUP,MAKEUP},rms[3];
+    float limit[3]={s.makeup,s.makeup,s.makeup},rms[3];
     for (int b=0;b<3;b++) {
         lane_t *p=l+b;
         p->sum+=p->energy-p->power[s.index];
@@ -171,9 +171,9 @@ static void envelope(void) {
     }
     for (int b=0;b<3;b++) {
         lane_t *p=l+b;
-        if (!s.count) p->limits[s.bin]=MAKEUP;
+        if (!s.count) p->limits[s.bin]=s.makeup;
         p->limits[s.bin]=fminf(p->limits[s.bin],limit[b]);
-        float ceiling=p->allowed+0.001400f;
+        float ceiling=p->allowed+s.recovery;
         for (unsigned i=0;i<BINS;i++)
             if (p->limits[i]<ceiling) ceiling=p->limits[i];
         p->allowed=ceiling;
@@ -187,7 +187,7 @@ static void envelope(void) {
     s.index=(s.index+1)%WINDOW;
     s.cursor=(s.cursor+1)%RAMP;
     atomic_fetch_add(&blocks,1);
-    if (l[0].env<MAKEUP*.988f) atomic_fetch_add(&cuts,1);
+    if (l[0].env<s.makeup*.988f) atomic_fetch_add(&cuts,1);
     atomic_store(&upper,(unsigned)(l[2].env*1000+.5f));
     atomic_store(&kick,(unsigned)(l[1].env*1000+.5f));
     atomic_store(&gain,(unsigned)(l[0].env*1000+.5f));
@@ -200,14 +200,17 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
     if (gen!=seen) {
         memset(&s,0,sizeof s);
         memset(ring,0,sizeof ring);
+        s.voice=pria_voice();
+        // Same EQ, prediction limits, hold, preview and DAC gain in both modes.
+        s.makeup=s.voice==PRIA_DYNAMIC ? 2.818382931f : MAKEUP;
+        s.recovery=s.voice==PRIA_DYNAMIC ? 0.002200f : 0.001400f;
         for (int b=0;b<3;b++) {
             lane_t *p=s.lane+b;
-            p->env=p->allowed=p->target=MAKEUP;
-            for (unsigned i=0;i<RAMP;i++) p->ramp[i]=MAKEUP;
-            for (unsigned i=0;i<BINS;i++) p->limits[i]=MAKEUP;
+            p->env=p->allowed=p->target=s.makeup;
+            for (unsigned i=0;i<RAMP;i++) p->ramp[i]=s.makeup;
+            for (unsigned i=0;i<BINS;i++) p->limits[i]=s.makeup;
         }
         s.trim=target;
-        s.voice=pria_voice();
         seen=gen;
         atomic_store(&max_um,0);
         atomic_store(&blocks,0);
@@ -231,7 +234,7 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
         s.trim+=(target-s.trim)*0.001100f;
         float sample=x*s.trim;
         // Shared mono EQ precedes both prediction and the driver split.
-        if (s.voice==PRIA_BALANCED) {
+        if (s.voice==PRIA_BALANCED || s.voice==PRIA_DYNAMIC) {
             static const float bass[5]=BASS_TRIM_COEFFS;
             sample=equalize(sample,bass,s.bass_eq);
         }

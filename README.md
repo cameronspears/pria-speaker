@@ -34,7 +34,9 @@
 
 ## How it measures
 
-**Balanced is the default.** Pria checks the crossover, driver levels, delay and power supply before turning on extra gain. It came back in Balanced after the firmware update and again after a second restart.
+**Dynamic is the default.** In simulation, the quieter passage before each bass hit dropped by 1 dB while the hits stayed about as loud. It also brings the bass back faster after a peak. [Switch to Balanced](mk-ii/setup.md#compare-listening-modes) for the previous sound. A normal restart restores Dynamic.
+
+The charts below show **Balanced**. Dynamic uses the same EQ, crossover and delay. Its gain changes with the music. [See the simulated comparison](mk-ii/measurements.md#dynamic-and-balanced).
 
 ![Pria Mk II in Balanced mode from 20 Hz to 20 kHz at 30 inches. The dashed section below 50 Hz has low confidence.](mk-ii/images/full.png)
 

@@ -86,7 +86,7 @@ python3 mk-ii/setup_pria.py check "$HOST"
 python3 mk-ii/control.py "$HOST" status
 ```
 
-Check that `enabled`, `balanced`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, Pria8d enables Balanced only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
+Check that `enabled`, `dynamic`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, Pria8f enables Dynamic only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
 
 Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. The chip must be active for this check.
 
@@ -107,7 +107,7 @@ The profile includes its level adjustment in the filter coefficients. Don't add 
 
 ## First playback
 
-Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Balanced starts automatically and can add up to 10 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
+Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Dynamic starts automatically and can add up to 9 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
 
 ### Compare listening modes
 
@@ -116,12 +116,13 @@ Pause first. Choose **one** command per comparison. The controller reads 1.16 se
 | Command from the repository root | Result |
 |---|---|
 | `python3 mk-ii/control.py "$HOST" status` | Read the active mode and counters |
-| `python3 mk-ii/control.py "$HOST" balanced` | Restore the default cuts of 3 dB at 145 Hz (Q 1.6) and 2 dB at 3.1 kHz (Q 5) |
+| `python3 mk-ii/control.py "$HOST" dynamic` | Restore the default mode with up to 9 dB of gain and faster recovery |
+| `python3 mk-ii/control.py "$HOST" balanced` | Switch to the previous default with up to 10 dB of gain and slower recovery |
 | `python3 mk-ii/control.py "$HOST" cut` | Keep only the 3.1 kHz cut |
 | `python3 mk-ii/control.py "$HOST" original` | Keep Pria8 gain control and remove both cuts |
 | `python3 mk-ii/control.py "$HOST" off` | Use the measured crossover and EQ without extra gain |
 
-A normal restart restores Balanced. The controller reduces gain when it predicts excess woofer movement or amplifier demand. It can't sense actual cone travel or coil temperature. Avoid full-scale tones and sustained overloads. The earlier prototype sometimes restarted on near-silent test streams. The cause remains open.
+Dynamic and Balanced both cut 145 Hz by 3 dB (Q 1.6) and 3.1 kHz by 2 dB (Q 5). A normal restart restores Dynamic. After a crash or brownout the controller stays off. The controller reduces gain when it predicts excess woofer movement or amplifier demand. It can't sense actual cone travel or coil temperature. Avoid full-scale tones and sustained overloads. The earlier prototype sometimes restarted on near-silent test streams. The cause remains open.
 
 ## If something goes wrong
 

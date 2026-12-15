@@ -22,23 +22,26 @@ def replace(path,needle,replacement,count=1):
     if text.count(needle)!=count:
         raise ValueError(f'Unexpected firmware base: {path} {needle}')
     path.write_text(text.replace(needle,replacement))
-if (root/'version.txt').read_text().strip() not in ('0.3.0','0.3.0-pria8eq','0.3.0-pria8b','0.3.0-pria8d'):
+if (root/'version.txt').read_text().strip() not in ('0.3.0','0.3.0-pria8eq','0.3.0-pria8b','0.3.0-pria8d','0.3.0-pria8e','0.3.0-pria8f'):
     raise ValueError('Check firmware version')
-(root/'version.txt').write_text('0.3.0-pria8d\n')
+(root/'version.txt').write_text('0.3.0-pria8f\n')
 for name in ('pria.c','pria.h','pria_web.h','pria_model.h'):
     shutil.copyfile(here/name,audio/name)
 
 replace(cmake,'"audio/audio_delay.c"','"audio/audio_delay.c" "audio/pria.c"')
 replace(source,'#include "audio_delay.h"','''#include "audio_delay.h"
 #include "pria.h"
+#include "esp_system.h"
 #if !defined(CONFIG_BOARD_LOUDER_ESP32_S3_PLUS) || defined(CONFIG_I2S_32BIT_OUTPUT) || !defined(CONFIG_DAC_CONTROLS_VOLUME)
 #error Pria needs the S3 Plus with 16-bit I2S and DAC volume
 #endif''')
 replace(source,'static const void *delayed(void *words, size_t frames) {','''static const void *delayed(void *words, size_t frames) {
   pria_process((int16_t *)words, frames, s_output_rate);''')
 # Run exactly once after the amplifier, mono routing and saved delays load.
-replace(source,'  return ESP_OK;\n}\n\nvoid audio_output_start(void) {','''  extern void pria_boot_balanced(void);
-  pria_boot_balanced();
+replace(source,'  return ESP_OK;\n}\n\nvoid audio_output_start(void) {','''  // Keep the controller off after a crash or brownout.
+  esp_reset_reason_t reason = esp_reset_reason();
+  if (reason == ESP_RST_POWERON || reason == ESP_RST_SW || reason == ESP_RST_EXT)
+    pria_activate(PRIA_DYNAMIC);
   return ESP_OK;
 }
 
