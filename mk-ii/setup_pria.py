@@ -42,7 +42,7 @@ def connect(host):
 
 def preflight(api):
     info = api("system/info")["info"]
-    require(info["firmware_version"].startswith("0.3.0-pria10a"), "Flash the Mk II firmware first")
+    require(info["firmware_version"].startswith("0.3.0-pria11c"), "Flash the Mk II firmware first")
     require(23000 <= api("audio/digital-gain")["supply_mv"] <= 25000, "Check the 24 V supply")
     bq = api("bq")
     amp = bq["amps"][0]
@@ -61,10 +61,16 @@ def verify(api, muted=False):
     for ch, chain in enumerate(TUNE["channels"]):
         actual = amp["channels"][ch]
         require(len(actual) == 15, "Incomplete filter chain")
-        for i, (got, expected) in enumerate(zip(actual, chain)):
-            require(got["type"] == 10 and not got.get("invert") and len(got["coeff"]) == 5
-                    and all(abs(x-y) <= 1e-6 for x, y in zip(got["coeff"], expected)),
-                    f"Output {'AB'[ch]}, filter {i+1} differs")
+        # Startup reorders the woofer in RAM. Loading still requires saved order.
+        orders = [range(15)]
+        if ch == 0 and not muted:
+            orders.append((0,9,1,6,2,5,3,4,7,8,10,11,12,13,14))
+        def matches(order):
+            return all(got["type"] == 10 and not got.get("invert")
+                       and len(got["coeff"]) == 5
+                       and all(abs(x-y) <= 1e-6 for x, y in zip(got["coeff"], chain[k]))
+                       for got, k in zip(actual, order))
+        require(any(matches(order) for order in orders), f"Output {'AB'[ch]} filter mismatch")
     if not muted:
         require(api("pria")["profile_ok"], "Controller rejected the profile")
 

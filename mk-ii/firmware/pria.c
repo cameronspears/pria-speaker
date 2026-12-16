@@ -15,6 +15,9 @@
 #define BIN 30
 #define RAMP 34
 #define DYNAMIC_RAMP 48
+#define CONCERT_BIN 14
+#define CONCERT_BINS 7
+#define CONCERT_LAG 19
 #define DYNAMIC_BINS 5  // 4 complete bins cover at least 229 ms of the 200 ms preview.
 #define BINS (1+(HOLD+BIN-1)/BIN)
 #define MAKEUP 3.162277660f
@@ -68,6 +71,8 @@ typedef struct {
 } lane_t;
 typedef struct {
     float z[17][2],trim,eq[2],bass_eq[2],body_eq[2],makeup,recovery;
+    float load,relief,relief_eq[2];
+    float bass_peak,bass_mix,smooth_eq[2];
     pria_voice_t voice;
     unsigned rd,phase,index,bin,count,cursor;
     lane_t lane[3];
@@ -81,7 +86,7 @@ static state_t s;
 EXT_RAM_BSS_ATTR
 #endif
 static struct { bands_t audio; float trim; } ring[PRIA_DELAY-CENTER];
-static atomic_uint atten, upper, kick;
+static atomic_uint atten, upper, kick, relief_milli;
 void pria_trim(unsigned steps) {
     atomic_store(&atten,steps>24?24:steps);
 }
@@ -97,7 +102,8 @@ unsigned pria_cause_blocks(unsigned band, unsigned cause) {
 }
 static unsigned seen;
 void pria_reset(void) { atomic_fetch_add(&generation,1); }
-static inline bool dynamic_voice(pria_voice_t v) { return v==PRIA_DYNAMIC || v==PRIA_CLARITY || v==PRIA_CONCERT; }
+static inline bool concert_voice(pria_voice_t v) { return v==PRIA_CONCERT || v==PRIA_TRIAL || v==PRIA_SMOOTH; }
+static inline bool dynamic_voice(pria_voice_t v) { return v==PRIA_DYNAMIC || v==PRIA_CLARITY || concert_voice(v); }
 static atomic_uint voice_mode=PRIA_CUT;
 pria_voice_t pria_voice(void) { return (pria_voice_t)atomic_load(&voice_mode); }
 bool pria_presence_active(void) { return pria_voice()!=PRIA_ORIGINAL; }
@@ -118,6 +124,7 @@ void pria_enable(bool on) {
     pria_reset();
     atomic_store(&active,on);
 }
+unsigned pria_relief_milli(void) { return atomic_load(&relief_milli); }
 unsigned pria_gain_milli(void) { return atomic_load(&gain); }
 unsigned pria_blocks(void) { return atomic_load(&blocks); }
 unsigned pria_cut_blocks(void) { return atomic_load(&cuts); }
@@ -163,6 +170,11 @@ static inline void observe(lane_t *p,float mm,float v,float pcm) {
     p->pcm=fmaxf(p->pcm,fabsf(pcm));
     p->energy+=v*v;
 }
+_Static_assert(CONCERT_BINS<=BINS && CONCERT_LAG<DYNAMIC_RAMP, "Concert buffer size");
+// The earliest expiry must cover the preview even at a bin boundary.
+// The splitter already delays its output by CENTER samples.
+_Static_assert(((CONCERT_BINS-1)*CONCERT_BIN+CONCERT_LAG)*STEP >= PRIA_DELAY-CENTER,
+               "Concert hold shorter than preview");
 static void envelope(void) {
     lane_t *l=s.lane;
     float limit[3]={s.makeup,s.makeup,s.makeup},rms[3];
@@ -177,20 +189,25 @@ static void envelope(void) {
         rms[b]=sqrtf(fmaxf(0,p->sum)/(STEP*WINDOW));
     }
     uint8_t owner[3]={0};
-    budget(limit,owner,PRIA_TRAVEL,l[0].mm,l[1].mm,l[2].mm,MAX_MM);
+    budget(limit,owner,PRIA_TRAVEL,l[0].mm,l[1].mm,l[2].mm,s.voice==PRIA_SMOOTH ? 3.60f : MAX_MM);
     budget(limit,owner,PRIA_PEAK,l[0].v,l[1].v,l[2].v,MAX_V);
     budget(limit,owner,PRIA_PCM,l[0].pcm,l[1].pcm,l[2].pcm,32760.f*DAC_GAIN);
     const bool dynamic=dynamic_voice(s.voice);
     // Fade in the reserve over the last 8 dB of the volume control.
-    float reserve=s.voice==PRIA_CONCERT ? fminf(1.f,fmaxf(0.f,(s.trim-0.4f)/0.6f)) : 0.f;
-    float recovery=s.recovery*(1.f+0.5f*reserve);
-    unsigned bins=dynamic ? DYNAMIC_BINS : BINS;
+    const bool concert=concert_voice(s.voice);
+    float reserve=concert ? fminf(1.f,fmaxf(0.f,(s.trim-0.4f)/0.6f)) : 0.f;
+    float recovery=s.recovery+0.0120f*reserve;
+    unsigned bin_size=concert ? CONCERT_BIN : BIN;
+    unsigned bins=concert ? CONCERT_BINS : dynamic ? DYNAMIC_BINS : BINS;
     unsigned ramp=dynamic ? DYNAMIC_RAMP : RAMP;
     // A longer gain transition needs a little more sustained voltage margin.
     budget(limit,owner,PRIA_RMS,rms[0],rms[1],rms[2],dynamic ? 8.30f : RMS_V);
     unsigned um=(unsigned)(l[0].mm*1000);
+    // Peak of the modeled bass demand. Decay over 600 ms at 525 blocks/s.
+    if (s.voice==PRIA_SMOOTH)
+        s.bass_peak=fmaxf(s.bass_peak*.99683f,l[0].mm*s.makeup);
     if (um>atomic_load(&max_um)) atomic_store(&max_um,um);
-    if (s.count==BIN) {
+    if (s.count==bin_size) {
         s.bin=(s.bin+1)%bins;
         s.count=0;
     }
@@ -199,7 +216,9 @@ static void envelope(void) {
         if (!s.count) p->limits[s.bin]=s.makeup;
         if (limit[b]<p->limits[s.bin]) p->cause[s.bin]=owner[b];
         p->limits[s.bin]=fminf(p->limits[s.bin],limit[b]);
-        float ceiling=p->allowed+recovery;
+        // Limit recovery in proportion to the current gain after a deep cut.
+        float step=concert ? fminf(recovery,fmaxf(p->allowed,0.1f)*.013f) : recovery;
+        float ceiling=p->allowed+step;
         // Attribute the binding ceiling, including held minima, before smoothing.
         unsigned cause=PRIA_RELEASE;
         for (unsigned i=0;i<bins;i++) {
@@ -211,14 +230,30 @@ static void envelope(void) {
         if (ceiling>=s.makeup) cause=PRIA_FREE;
         atomic_fetch_add_explicit(&counts[b][cause],1,memory_order_relaxed);
         p->allowed=ceiling;
+        // Estimate how often the deep lane falls below Concert's reserve
+        // over about one second. Count before the intentional gain cap.
+        if (b==0 && (s.voice==PRIA_TRIAL || s.voice==PRIA_SMOOTH)) {
+            s.load+=((ceiling<1.95f ? 1.f : 0.f)-s.load)*.0019f;
+            atomic_store(&relief_milli,(unsigned)(s.relief*1000+.5f));
+        }
         // Cap only the deepest band after protection. Keep the original
         // detector state so the counters still describe physical limits.
         if (b==0 && reserve>0.f)
             ceiling=fminf(ceiling,s.makeup-(s.makeup-1.95f)*reserve);
         p->ramp[s.cursor]=ceiling;
         float sum=0;
-        for (unsigned i=0;i<ramp;i++) sum+=p->ramp[i];
-        p->target=sum/ramp;
+        if (concert) {
+            // Average the oldest 29 decisions in the existing 48-slot buffer.
+            unsigned j=s.cursor;
+            for (unsigned i=0;i<DYNAMIC_RAMP-CONCERT_LAG;i++) {
+                if (++j==DYNAMIC_RAMP) j=0;
+                sum+=p->ramp[j];
+            }
+            p->target=sum/(DYNAMIC_RAMP-CONCERT_LAG);
+        } else {
+            for (unsigned i=0;i<ramp;i++) sum+=p->ramp[i];
+            p->target=sum/ramp;
+        }
         p->mm=p->v=p->energy=p->pcm=0;
     }
     ++s.count;
@@ -250,6 +285,7 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
         }
         s.trim=target;
         seen=gen;
+        atomic_store(&relief_milli,0);
         atomic_store(&max_um,0);
         atomic_store(&blocks,0);
         atomic_store(&cuts,0);
@@ -276,7 +312,7 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
             static const float bass[5]=BASS_TRIM_COEFFS;
             sample=equalize(sample,bass,s.bass_eq);
         }
-        if (s.voice==PRIA_CLARITY || s.voice==PRIA_CONCERT) {
+        if (s.voice==PRIA_CLARITY || concert_voice(s.voice)) {
             static const float body[5]=CLARITY_BODY;
             static const float presence[5]=CLARITY_PRESENCE;
             sample=equalize(sample,body,s.body_eq);
@@ -284,6 +320,23 @@ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
         } else if (s.voice!=PRIA_ORIGINAL) {
             static const float presence[5]=PRESENCE_COEFFS;
             sample=equalize(sample,presence,s.eq);
+        }
+        // Keep the filter warm. Mix it in only under sustained limiting,
+        // upstream of all three protection estimates.
+        if (s.voice==PRIA_SMOOTH) {
+            static const float bass[5]=SMOOTH_BASS;
+            float filtered=equalize(sample,bass,s.smooth_eq);
+            float aim=fminf(1.f,fmaxf(0.f,(s.bass_peak-.8f)*1.25f));
+            // Ease in over 150 ms so a single kick keeps its attack.
+            s.bass_mix+=(aim-s.bass_mix)*.000151f;
+            sample+=(filtered-sample)*s.bass_mix;
+        }
+        if (s.voice==PRIA_TRIAL || s.voice==PRIA_SMOOTH) {
+            static const float relief[5]=TRIAL_RELIEF;
+            float filtered=equalize(sample,relief,s.relief_eq);
+            float aim=fminf(1.f,fmaxf(0.f,(s.load-.48f)*3.f));
+            s.relief+=(aim-s.relief)*.00045f;
+            sample+=(filtered-sample)*s.relief;
         }
         float v=sample*(22.8f/32768.0f);
         for (int j=0;j<15;++j) v=stage(j,v);

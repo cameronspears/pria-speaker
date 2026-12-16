@@ -13,7 +13,7 @@
 
 [Build guide](mk-ii/build.md) · [Print files](mk-ii/print/) · [Firmware and setup](mk-ii/setup.md) · [Measurements](mk-ii/measurements.md)
 
-**Concert is the default.** The [Mk II firmware](mk-ii/firmware/) gives quiet bass less boost near maximum volume. That leaves more room for the next kick drum. A normal restart brings Concert back. [Install and check the firmware](mk-ii/setup.md).
+**[Firmware 0.3.0-pria11c](mk-ii/setup.md)** fixes a repeating AirPlay dropout. Pria11 starts automatically. [Try Smooth](mk-ii/setup.md#switch-modes) for less bass on sustained loud passages. Restart to switch back.
 
 ## Before you buy anything
 
@@ -36,15 +36,15 @@
 
 ## How it measures
 
-![Estimated Concert response from 20 Hz to 20 kHz over the measured room reference. Below 50 Hz the readings are unreliable.](mk-ii/images/concert.png)
+![Pria11 and Smooth in-room response at 30 inches, with a broad bass rise near 100 Hz.](mk-ii/images/response11.png)
 
-The blue line estimates Concert at moderate volume. It combines six microphone sweeps at 30 inches with the new EQ. The gray line shows the measured reference. Both include the room. Below 50 Hz, background noise obscures the roll-off.
+At a moderate level, **Pria11 and Smooth measured almost the same**. From 50 Hz to 16 kHz, the median absolute difference between the smoothed curves was 0.07 dB. Smooth makes its biggest change when sustained bass pushes the woofer harder. The shaded area falls below the range we could measure reliably in this room.
 
-![A 6.02 dB input step produced 5.26 dB in Concert and 3.83 dB in Clarity in simulation.](mk-ii/images/contrast.png)
+![An 11 dB increase at the input produced a 10.88 dB increase at the mic across 35 test tones.](mk-ii/images/multitone.png)
 
-Across four simulations, a 6.02 dB input rise produced a median rise of **5.26 dB in Concert** and 3.83 dB in Clarity. Most of the difference came from leaving quieter passages quieter. At maximum volume the woofer still limits how hard the bass can hit.
+With 35 tones playing together, an 11 dB increase at the input gave us **10.88 dB more output** in Pria11. The limiter never activated during this test. At maximum volume, a bass-heavy track can still lose some punch.
 
-[Measurements and test methods](mk-ii/measurements.md) · [Response data](mk-ii/data/concert.csv) · [Live controller readings](mk-ii/data/limits.csv)
+[Methods and limits](mk-ii/measurements.md) · [Six sweeps](mk-ii/data/response11.csv) · [Bass experiments](mk-ii/measurements.md#bass-and-distortion) · [AirPlay fix](mk-ii/measurements.md#airplay-dropouts)
 
 ## Already built the original?
 

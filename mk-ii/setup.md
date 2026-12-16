@@ -11,7 +11,7 @@
 
 ## Firmware release
 
-**Pria10a** starts in Concert. We switched the prototype to Clarity, restarted it and verified that Concert returned with all 30 filters, the 68 µs woofer delay and zero controller faults. Clarity remains available while playback is paused.
+**Build 0.3.0-pria11c.** Pria11 starts automatically. Try [Smooth](#switch-modes) if you want less bass on sustained loud passages. Both modes include the [AirPlay fix](measurements.md#airplay-dropouts).
 
 The [firmware source](firmware/) and [profile](profile.json) go together. If you already built Pria, start with a fresh `../pria-airplay` folder for this release. The [setup tool](setup_pria.py) checks the firmware version before it writes to the board.
 
@@ -21,7 +21,7 @@ You need the Louder ESP32-S3 Plus with 8 MB flash, a USB data cable, a 24 V supp
 
 This build uses a pinned revision of [airplay-esp32](https://github.com/rbouteiller/airplay-esp32/tree/35be6fcb58f7224a50b9f8500482fa8a2a989307) with the [Pria controller](firmware/). The stock browser installer lacks the Pria controls. The board's local HTTP controls have no password. Don't expose them to the internet.
 
-Before reflashing or resetting the board, unplug power and disconnect both drivers. Use a fresh board or back up your current firmware and settings before you flash. The following steps replace the application and write a new speaker profile.
+Before reflashing or factory resetting the board, unplug power and disconnect both drivers. Use a fresh board or back up your current firmware and settings before you flash. The following steps replace the application and write a new speaker profile.
 
 ## Check the profile offline
 
@@ -92,7 +92,7 @@ python3 mk-ii/setup_pria.py check "$HOST"
 python3 mk-ii/control.py "$HOST" status
 ```
 
-Check that `enabled`, `concert`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, Pria10a enables Concert only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
+Allow about 15 seconds for startup. Check that `enabled`, `trial`, `profile_ok` and `presence_cut` all read `true` and `faults` reads zero. After a normal restart, the board enables Pria11 only when the saved settings and power supply pass its checks. After a crash or brownout it leaves the controller off.
 
 Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. The chip must be active for this check.
 
@@ -100,7 +100,7 @@ Start a quiet 44.1 kHz AirPlay stream with **both drivers still disconnected**. 
 python3 mk-ii/setup_pria.py readback "$HOST"
 ```
 
-Wait for `PASS: readback on Pria Mk II`. A pass confirms the board's settings, not the wiring. Stop playback, unplug power, and [check the rear panel at step 4](build.md#wire-and-assemble). Repeat the checks after any firmware change or factory reset.
+The firmware changes the order of the woofer filters in memory to preserve quiet bass. The checker recognizes the saved and running orders. Wait for `PASS: readback on Pria Mk II`. A pass confirms the board's settings, not the wiring. Stop playback, unplug power, and [check the rear panel at step 4](build.md#wire-and-assemble). Repeat the checks after any firmware change or factory reset.
 
 | Setting | Woofer (A / L) | Tweeter (B / R) |
 |---|---:|---:|
@@ -113,17 +113,17 @@ The profile includes its level adjustment in the filter coefficients. Don't add 
 
 ## First playback
 
-Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Concert starts automatically and can add up to 9 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
+Turn down the source before reconnecting. AirPlay can remember a different volume for each speaker. Pria11 starts automatically and can add up to 9 dB of gain. Listen for both drivers at low volume. Stop if you hear scraping, harsh breakup, or repeated dropouts.
 
 ### Switch modes
 
-Pause playback first. Concert and Clarity share the same EQ and 200 ms preview. A normal restart restores Concert.
+Pause playback first. Both modes use the same crossover and 200 ms preview. The command and status field for Pria11 are still named `trial`. A normal restart returns to Pria11.
 
 | Command from the repository root | Result |
 |---|---|
 | `python3 mk-ii/control.py "$HOST" status` | Check the active mode and fault count |
-| `python3 mk-ii/control.py "$HOST" concert` | Return to Concert |
-| `python3 mk-ii/control.py "$HOST" clarity` | Try the fallback with more boost on quiet bass at high volume |
+| `python3 mk-ii/control.py "$HOST" trial` | Restore Pria11 |
+| `python3 mk-ii/control.py "$HOST" smooth` | Reduce sustained bass around 69 Hz as the woofer works harder |
 | `python3 mk-ii/control.py "$HOST" off` | Keep the crossover and amplifier EQ without extra gain |
 
 To check what limits a loud passage, start playback at a comfortable level and run the following command. It reads counters without recording audio.
@@ -132,7 +132,7 @@ To check what limits a loud passage, start playback at a comfortable level and r
 python3 mk-ii/control.py "$HOST" limits --seconds 20
 ```
 
-[Read the results](measurements.md#what-limits-the-kick-drum). Pria estimates cone movement and amplifier demand. It can't measure coil temperature or actual cone travel. Avoid sustained overload and full-scale test tones. An earlier prototype sometimes restarted during near-silent streams. We haven't isolated the cause.
+The results show how often each band reached a limit or was recovering. Compare those readings with the [bass measurements](measurements.md#bass-and-distortion). Pria estimates cone movement and amplifier demand. It can't measure coil temperature or actual cone travel. Avoid sustained overload and full-scale test tones. An earlier firmware build produced a loud pop and stopped playing. We added a filter check before the amp unmutes. The cause of that pop remains unknown.
 
 ## If something goes wrong
 
@@ -142,5 +142,5 @@ python3 mk-ii/control.py "$HOST" limits --seconds 20
 | Controller rejects the profile | Check the 24 V supply, digital gain, 44.1 kHz rate, routing, driver levels, and delay. Pause playback, unplug power and disconnect both drivers. Reconnect power, wait for Wi-Fi and run the `off` command before loading. |
 | Readback says the amplifier is idle | Start a quiet stream to this receiver, wait a few seconds, then retry. |
 | One driver is silent | Stop, power down, and inspect its labeled pair. Recheck the profile with drivers unplugged. Never swap the tweeter onto the woofer output to test it. |
-| Audio breaks up | Lower the level, try the measured tune with the controller off, and check the Wi-Fi signal. Rising underruns suggest a streaming problem. |
+| Audio breaks up | Check for 0.3.0-pria11c first if you hear a gap every four or five seconds. If it continues, reconnect AirPlay and check whether `underruns` increases during playback. |
 | Board won't boot | Disconnect the drivers and use the [upstream flashing instructions](https://rbouteiller.github.io/airplay-esp32/getting-started/flashing/). Reinstall this build and verify the profile again. |

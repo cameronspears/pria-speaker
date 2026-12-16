@@ -24,10 +24,16 @@ def replace(path,needle,replacement,count=1):
     path.write_text(text.replace(needle,replacement))
 if (root/'version.txt').read_text().strip() != '0.3.0':
     raise ValueError('Check firmware version')
-(root/'version.txt').write_text('0.3.0-pria10a\n')
+(root/'version.txt').write_text('0.3.0-pria11c\n')
 for name in ('pria.c','pria.h','pria_web.h','pria_model.h'):
     shutil.copyfile(here/name,audio/name)
 
+# Keep the recycle boundary current during continuous playback too.
+replace(audio/'audio_scheduler.c','\n  if (step_active(scheduler)) {','''\n  // A packet can arrive after its missing samples were concealed.
+  // Reclaim it on ring reuse. reserve() still protects unread and pinned slots.
+  audio_timeline_set_playback_floor(timeline, scheduler->epoch,
+                                    scheduler->cursor_rtp);
+  if (step_active(scheduler)) {''')
 replace(cmake,'"audio/audio_delay.c"','"audio/audio_delay.c" "audio/pria.c"')
 replace(source,'#include "audio_delay.h"','''#include "audio_delay.h"
 #include "pria.h"
@@ -41,7 +47,7 @@ replace(source,'static const void *delayed(void *words, size_t frames) {','''sta
 replace(source,'  return ESP_OK;\n}\n\nvoid audio_output_start(void) {','''  // Keep the controller off after a crash or brownout.
   esp_reset_reason_t reason = esp_reset_reason();
   if (reason == ESP_RST_POWERON || reason == ESP_RST_SW || reason == ESP_RST_EXT)
-    pria_activate(PRIA_CONCERT);
+    pria_activate(PRIA_TRIAL);
   return ESP_OK;
 }
 
@@ -102,3 +108,63 @@ replace(dac, '/* At 0 dB analog gain, full scale', '''void dac_pria_switch(bool 
 }
 
 /* At 0 dB analog gain, full scale''')
+
+# Reuse the chip's readback path under the existing register lock. A failed
+# wake must stay silent even when a subsequent speaker-enable clears MUTE.
+replace(dac, 'static esp_err_t bq_program_chain(void);', '''static esp_err_t bq_program_chain(void);
+static bool pria_verify_wake(uint8_t volume);
+static inline esp_err_t select_default_page(void);''')
+replace(dac, '    tas58xx_write_reg(REG_DIG_VOL, tas58xx_dig_vol_reg(dev));',
+        '''    const uint8_t volume = tas58xx_dig_vol_reg(dev);
+    bool volume_ok = tas58xx_write_reg(REG_DIG_VOL, volume) == ESP_OK;''')
+replace(dac, '    tas58xx_apply_input_mix();\n    bq_program_chain();', '''    if (!volume_ok || !reached_play || tas58xx_apply_input_mix() != ESP_OK ||
+        bq_program_chain() != ESP_OK || !pria_verify_wake(volume)) {
+      ESP_LOGE(TAG, "Pria: amplifier wake check failed, withholding output");
+      if (select_default_page() == ESP_OK)
+        tas58xx_write_reg(REG_DEVICE_CTRL2, CTRL2_HIZ | CTRL2_MUTE);
+      return;
+    }''')
+replace(dac, 'esp_err_t dac_tas58xx_bq_readback(int dev, int ch, tas58xx_bq_readback_t *out) {',
+'''static esp_err_t bq_read_locked(int dev, int ch, tas58xx_bq_readback_t *out);
+esp_err_t dac_tas58xx_bq_readback(int dev, int ch, tas58xx_bq_readback_t *out) {''')
+replace(dac, '''  s_cur = &s_devs[dev];
+  const bool is_5805 = (s_cur->model == TAS58XX_MODEL_TAS5805M);
+  const eq_bq_addr_t *addr =''', '''  s_cur = &s_devs[dev];
+  esp_err_t result = bq_read_locked(dev, ch, out);
+  s_cur = NULL;
+  REG_UNLOCK();
+  return result;
+}
+
+static esp_err_t bq_read_locked(int dev, int ch, tas58xx_bq_readback_t *out) {
+  const bool is_5805 = (s_cur->model == TAS58XX_MODEL_TAS5805M);
+  const eq_bq_addr_t *addr =''')
+replace(dac, '''  select_default_page();
+  s_cur = NULL;
+  REG_UNLOCK();
+  return err;
+}
+
+/* One big-endian word''', '''  esp_err_t restore = select_default_page();
+  return err == ESP_OK ? restore : err;
+}
+
+static bool pria_verify_wake(uint8_t volume) {
+  const int dev = cur_dev_index();
+  uint8_t actual = 0;
+  if (dev < 0 || dev >= TAS58XX_MAX_DEVICES || select_default_page() != ESP_OK ||
+      tas58xx_read_reg(REG_DIG_VOL, &actual) != ESP_OK || actual != volume)
+    return false;
+  tas58xx_bq_readback_t *bank = malloc(sizeof(*bank));
+  if (!bank) return false;
+  bool ok = true;
+  for (int ch = 0; ch < TAS58XX_BQ_CHANNELS && ok; ch++) {
+    ok = bq_read_locked(dev, ch, bank) == ESP_OK && !bank->eq_bypassed &&
+         (bank->ctrl2 & (CTRL2_MUTE | CTRL2_STATE_MASK)) == (CTRL2_MUTE | CTRL2_PLAY) &&
+         memcmp(bank->actual, bank->expected, sizeof(bank->actual)) == 0;
+  }
+  free(bank);
+  return ok;
+}
+
+/* One big-endian word''')
