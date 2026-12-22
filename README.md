@@ -1,6 +1,6 @@
-# Pria
+# Pria Speaker
 
-**Mk II** is a 3D-printed, two-way mono speaker. It runs AirPlay over Wi-Fi and fits a 4-inch woofer, a 20 mm tweeter, and a programmable amplifier into a 3.17 L sealed box.
+**The Mk II AirPlay build** is a 3D-printed, two-way mono speaker. It runs AirPlay over Wi-Fi and fits a 4-inch woofer, a 20 mm tweeter, and a programmable amplifier into a 3.17 L sealed box.
 
 > [!WARNING]
 > **The rear tray (back panel) needs a redesign.** It doesn't support the amplifier securely or leave enough room to insert the DC plug fully. Unless you plan to redesign the tray, wait before ordering parts or printing the enclosure.
