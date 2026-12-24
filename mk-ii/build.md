@@ -1,11 +1,11 @@
-# Build Pria Mk II
+# Build Pria Mark II for AirPlay
+
+This guide covers the **Louder ESP32-S3 Plus**. It plays AirPlay only. If you have an Arylic Amp V4 or a QR card, use the [Spotify Connect guide](spotify/README.md).
 
 > [!WARNING]
-> **The rear tray (back panel) needs a redesign.** It doesn't support the amplifier securely or leave enough room to insert the DC plug fully. Unless you plan to redesign the tray, wait before ordering parts or printing the enclosure.
->
-> **This build plays over AirPlay only.** The board and firmware don't offer native Spotify Connect or Bluetooth audio. You can't select Pria directly in Spotify on Android.
+> The Louder tray leaves the amplifier loose and prevents the DC plug from seating fully. Wait to order parts or print the speaker unless you can redesign the tray. The four-post Arylic panel fits a different board.
 
-If you want to experiment, start with the tweeter fit test. If the driver doesn't sit flat, you've spent an hour on the problem instead of a day.
+Start with the tweeter fit test. It takes about an hour and 22 g of PETG.
 
 [Overview](../README.md) · [Setup](setup.md) · [Measurements](measurements.md)
 

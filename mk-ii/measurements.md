@@ -1,4 +1,6 @@
-# How Pria Mk II measures
+# How Pria Mark II measures
+
+These acoustic measurements come from the **Louder ESP32-S3 Plus**. The [Amp V4 tests](spotify/README.md#what-we-tested) compare digital output and check the Wi-Fi radio. We haven’t repeated the microphone sweeps with the Amp V4.
 
 [Response](#frequency-response) · [Compression](#compression) · [Bass](#bass-and-distortion) · [AirPlay](#airplay-dropouts) · [All data](data/)
 

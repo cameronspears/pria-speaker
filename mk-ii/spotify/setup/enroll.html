@@ -1,0 +1,451 @@
+<style>
+#join{margin-top:var(--space-4)}
+#speakerName{display:flex;align-items:center;gap:8px;font:500 20px/26px var(--font-sans);min-height:48px;min-width:0}
+#speakerName svg{flex:none}
+#network{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#join .network{margin:12px 0}
+#join .line{gap:0 8px}
+#join #copy{padding-inline:0;font-size:15px;min-width:72px}
+#join #access{display:block;font:500 16px/24px ui-monospace,monospace;overflow-wrap:anywhere;padding-block:2px 10px;user-select:all;-webkit-user-select:all}
+#join small{display:block;margin-top:8px}
+#join [hidden]{display:none!important}
+#known:not([hidden]),#edit:not([hidden]),#rescan:not([hidden]){display:block;margin:4px auto 0;text-decoration:underline;text-underline-offset:4px}
+#details [hidden]{display:none!important}
+#message:empty{display:none}
+#ssid{margin-top:16px}
+#ssid button{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;border-bottom:1px solid var(--border);text-align:left}
+#ssid button:first-child{border-top:1px solid var(--border)}
+#ssid svg{flex:none}
+#ssid bdi,#choice{min-width:0;flex:1;overflow-wrap:anywhere;white-space:break-spaces}
+#ssid button::after{content:"";width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:1.5px 1.5px 0 0;flex:none;margin-right:6px}
+#selected .line{flex-wrap:nowrap}
+#rescan{min-height:48px}
+@media(max-width:360px){#join .network{padding-inline:10px}#speakerName{font-size:17px;gap:4px}#join #copy{font-size:14px}}
+#join p+p,details{margin-top:var(--space-2)}
+details p{color:var(--ink-muted);margin-bottom:var(--space-2)}
+button,summary{-webkit-tap-highlight-color:light-dark(rgb(0 0 0 / .12),rgb(255 255 255 / .12))}
+@media(max-width:760px){figure{height:clamp(104px,17svh,148px);margin-bottom:16px}}
+@media(max-height:680px) and (max-width:760px){body:not([data-step="listen"]) figure{display:none}label{margin-top:12px}main{padding-top:8px}}
+</style>
+<article>
+<h1 id="title" tabindex="-1">Find your setup card</h1>
+<p id="message" role="status">Scan the code that came with your speaker, or tap your private setup link.</p>
+<section id="join" data-check="ssid" data-radio="2" hidden>
+<div class="network">
+<div class="line"><div id="speakerName"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><bdi id="network"></bdi></div><button id="copy" aria-label="Copy Pria’s password" hidden>Copy again</button></div>
+<bdi id="access" hidden></bdi>
+</div>
+<p id="passwordHint" role="status"></p>
+<small id="caution">If the lock is missing or you see a security warning, stop and rejoin home Wi-Fi.</small>
+</section>
+<div id="ssid" role="group" aria-labelledby="title" hidden></div>
+<template id="row"><button><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 8a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".75" fill="currentColor"/></svg><bdi></bdi></button></template>
+<section id="details" hidden>
+<div class="network" id="selected" hidden><div class="line"><bdi id="choice"></bdi><button id="change" aria-label="Change Wi-Fi network">Change</button></div></div>
+<div id="phoneName" hidden><label for="name">iPhone name</label>
+<div class="field"><input id="name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div></div>
+<label for="password" id="passLabel">Home Wi-Fi password</label>
+<div class="field"><input id="password" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button id="show" aria-controls="password">Show</button></div>
+</section>
+<p id="issue" role="alert" hidden></p>
+<section id="return" hidden>
+<div id="destination"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.8"><path d="M2 11Q16 -1 30 11"/><path d="M7 16Q16 8 25 16"/><path d="M11.5 21Q16 17 20.5 21"/><circle cx="16" cy="26" r="2" fill="currentColor" stroke="none"/></svg><div><small>Home Wi-Fi</small><bdi id="networkName"></bdi></div></div>
+</section>
+<button class="primary" id="go" hidden>Connect Pria</button>
+<button id="rescan" hidden>Scan again</button>
+<button id="known" hidden>I’ve joined Pria’s Wi-Fi before</button>
+<details id="missing" hidden><summary><span>Need help?</span></summary>
+<p>Plug in Pria and stay nearby. Give it a minute to appear. If it’s already on your home Wi-Fi, look for Pria in Spotify instead.</p>
+<button id="edit" hidden>Change home Wi-Fi details</button>
+</details>
+<section id="listen" hidden>
+<p>In Spotify, play your song, tap the devices icon <svg aria-hidden="true" width="21" height="18" viewBox="0 0 21 18" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:middle"><path d="M10 3H2v10h8M0 16h10"/><rect x="12" y="1" width="8" height="15" rx="1.5"/><circle cx="16" cy="11" r="2"/><circle cx="16" cy="5" r=".6"/></svg> and choose <strong>Pria</strong>. Turn it up!</p>
+<a class="primary" href="https://open.spotify.com/" rel="noreferrer" target="_blank">Open Spotify <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+
+<details><summary><span>Can’t find Pria?</span></summary><p>Check that your phone is on <strong><bdi id="reminder"></bdi></strong>. Give Pria a minute, then check Spotify again.</p></details>
+</section>
+</article></main>
+<script>
+const $=id=>document.getElementById(id)
+const text=new TextEncoder()
+const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+const decode=str=>Uint8Array.from(atob(str.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+const unhex=str=>Uint8Array.from(str.match(/../g),b=>parseInt(b,16))
+let stage='entry',popup,destination,purpose,identity,secret,nonce,packet,timer,hotspot,expires,setupKey
+$('theme').onclick=()=>document.documentElement.dataset.theme=getComputedStyle(document.documentElement).colorScheme==='dark'?'light':'dark'
+function step(next,title,message,action){
+  stage=next
+  document.body.dataset.step=stage
+  document.title=title+' · Pria'
+  $('title').textContent=title
+  $('message').textContent=message
+  $('issue').hidden=true
+  $('details').hidden=stage!=='form'
+  const switching=stage==='switch'||stage==='retry'
+  $('join').hidden=!switching&&stage!=='copy'
+  $('known').hidden=stage!=='copy'
+  $('caution').hidden=$('passwordHint').hidden=stage==='copy'
+  $('copy').hidden=!switching||purpose!=='wifi'
+  $('missing').hidden=!switching
+  $('edit').hidden=stage!=='retry'
+  $('selected').hidden=stage!=='form'||purpose!=='wifi'
+  $('phoneName').hidden=stage!=='form'||purpose!=='phone'
+  $('ssid').hidden=stage!=='networks'||!$('ssid').childElementCount
+  $('rescan').hidden=stage!=='networks'||!$('ssid').childElementCount
+  if(!switching){
+    $('access').textContent=''
+    $('access').hidden=true
+    $('copy').textContent='Copy again'
+  }
+  $('missing').open=false
+  $('return').hidden=stage!=='return'
+  $('listen').hidden=stage!=='listen'&&stage!=='return'
+  $('go').hidden=!action
+  if(action)$('go').textContent=action
+  $('title').focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+function forgetPassword(){
+  $('password').value=''
+  $('password').type='password'
+  $('show').textContent='Show'
+}
+function clear(){
+  forgetPassword()
+  $('name').value=$('choice').textContent=''
+  $('networkName').textContent=$('reminder').textContent=''
+  if(packet)packet.fill(0)
+  packet=null
+  clearTimeout(timer)
+}
+function closeSpeaker(){
+  const child=popup
+  popup=null
+  if(child&&!child.closed)child.close()
+}
+function renew(){
+  clear()
+  expires=Date.now()+300000
+  timer=setTimeout(stop,300000)
+}
+function start(){
+  renew()
+  $('ssid').replaceChildren()
+  $('network').textContent=hotspot
+  step('copy','Connect Pria','Your speaker has its own Wi-Fi. Copy its password to use in the next step.','Copy Pria’s password')
+}
+function options(names){
+  const values=new Set()
+  const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+  for(const raw of names){
+    if(typeof raw!=='string'||!/^(?:[0-9a-f]{2}){1,32}$/.test(raw))continue
+    try{
+      const name=utf8.decode(unhex(raw))
+      if(name!==hotspot&&name.trim()&&!/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(name))values.add(name)
+    }catch{}
+  }
+  const list=$('ssid')
+  list.replaceChildren()
+  for(const name of values){
+    const row=$('row').content.firstElementChild.cloneNode(true)
+    row.querySelector('bdi').textContent=name
+    row.onclick=()=>{
+      if(stage!=='networks')return
+      if(Date.now()>=expires)return stop()
+      form(name)
+      $('password').focus()
+    }
+    list.append(row)
+  }
+  choices()
+}
+function choices(problem){
+  renew()
+  if(problem){
+    $('ssid').replaceChildren()
+    if(problem==='NO_MATCH')
+      return step('networks','Pria lost the network','Move Pria closer to your router and scan again.','Scan again')
+    return step('networks',problem==='NO_RADIO'?'Pria couldn’t join':'Couldn’t get the Wi-Fi list',
+      'Check that your phone is still on '+hotspot+' and try again.','Scan again')
+  }
+  if(!$('ssid').childElementCount)
+    return step('networks','No networks found','Move Pria closer to your router and check that 2.4 GHz Wi-Fi is on.','Scan again')
+  step('networks','Choose your home Wi-Fi','Pria found these nearby 2.4 GHz networks.')
+}
+function form(name,issue){
+  renew()
+  $('choice').textContent=name
+  step('form','Connect to home Wi-Fi','','Connect Pria')
+  if(issue){
+    $('issue').textContent=issue
+    $('issue').hidden=false
+  }
+}
+$('change').onclick=()=>{if(stage==='form')Date.now()>=expires?stop():choices()}
+$('rescan').onclick=()=>{
+  if(stage!=='networks')return
+  $('ssid').replaceChildren()
+  openSpeaker('listing')
+}
+$('edit').onclick=()=>{if(stage==='retry')Date.now()>=expires?stop():form($('networkName').textContent)}
+$('known').onclick=()=>{if(stage==='copy')speakerWifi()}
+$('copy').onclick=copyPassword
+async function copyPassword(){
+  if(!['copy','switch','retry'].includes(stage)||purpose!=='wifi'||!setupKey)return
+  if(Date.now()>=expires)return stop()
+  const from=stage
+  try{
+    await navigator.clipboard.writeText(setupKey)
+    if(stage!==from)return
+    speakerWifi(null,from==='retry')
+    if(from==='switch')$('copy').textContent='Copied'
+  }catch{
+    if(stage!==from)return
+    speakerWifi(null,from==='retry')
+    $('access').textContent=setupKey
+    $('access').hidden=false
+    $('message').textContent='Press and hold the password to copy it. In Wi-Fi settings, join this network only if it has a lock.'
+  }
+}
+function speakerWifi(issue,retry=false){
+  const check=purpose==='check'
+  $('network').textContent=hotspot
+  $('passwordHint').textContent=check?'If your phone asks for a password, stop.':'Paste Pria’s password if asked. “No internet” is normal. Stay connected and come back here.'
+  step(retry?'retry':'switch','Find Pria in Settings','Leave this page open. In Wi-Fi settings, join this network only if you see a lock.',issue?'Try again':check?'Check Pria':'I joined Pria')
+  if(issue){
+    $('issue').textContent=issue
+    $('issue').hidden=false
+  }
+  if(!check){
+    if(Date.now()>=expires)return stop()
+    clearTimeout(timer)
+    timer=setTimeout(stop,expires-Date.now())
+  }
+}
+function result(state){
+  closeSpeaker()
+  const home=$('networkName').textContent
+  clear()
+  if(state==='REJECTED')return form(home,'Pria couldn’t join. Check your Wi-Fi password and try again.')
+  if(state==='NO_MATCH'||state==='NO_RADIO')return choices(state)
+  const joined=state==='JOINED'
+  setupKey=identity=secret=null
+  $('ssid').replaceChildren()
+  $('reminder').textContent=$('networkName').textContent=home
+  step('return','Rejoin home Wi-Fi',joined?
+    'Pria joined. In Settings, connect your phone to the same network.':
+    'Pria didn’t confirm the connection. Switch your phone back to this network and check Spotify.')
+}
+$('listen').querySelector('a').onclick=()=>{
+  if(stage==='return')step('listen','What’s your first song?','Pick one you know by heart.')
+}
+function stop(){
+  closeSpeaker()
+  clear()
+  $('ssid').replaceChildren()
+  if(purpose==='wifi'&&['switch','retry','copy','networks','form','listing','checking','scanning','opening','matching'].includes(stage))
+    return step('expired','Setup timed out','We cleared your Wi-Fi details. You can start again here.','Start again')
+  if(purpose==='check')return step('ended','Couldn’t verify this speaker','Check the network name on your card. Rejoin home Wi-Fi and open the link again.')
+  step('ended','Pria didn’t confirm',purpose==='phone'?
+    'Keep the hotspot off. Rejoin your home Wi-Fi and open your setup link again.':
+    'Rejoin home Wi-Fi and look for Pria in Spotify’s Devices menu. If it’s missing after a minute, open your setup link again.')
+}
+function fail(){
+  // Once we hand off the code, a lost reply cannot tell us whether it worked.
+  if(purpose==='wifi'&&['sending','confirming','following','verifying'].includes(stage))return result()
+  if(stage==='scanning'){
+    closeSpeaker()
+    if(Date.now()>=expires)return stop()
+    return choices('scan-failed')
+  }
+  if(!['listing','checking','opening','matching','encrypting','sending','confirming'].includes(stage))return
+  // A wrong network can never receive a ticket. Never resend after submission.
+  if(hotspot&&['listing','checking','opening','matching'].includes(stage)){
+    const retry=purpose==='wifi'&&(stage==='opening'||stage==='matching')
+    clearTimeout(timer)
+    closeSpeaker()
+    return speakerWifi('Couldn’t reach Pria. Check that your phone is on '+hotspot+' and try again.',retry)
+  }
+  stop()
+}
+async function begin(){
+  const raw=location.hash.slice(1),query=location.search
+  history.replaceState(null,'',location.pathname)
+  if(location.origin!=='SETUP_ORIGIN'||window.top!==self||query||!window.isSecureContext)return
+  const m=/^v([23])\.([A-Za-z0-9_-]{342})\.([A-Za-z0-9_-]{43})\.(wifi|phone|check)\.([A-F0-9]{4}|[0-9.]{7,15})(?:\.([A-Z2-7]{16}))?$/.exec(raw)
+  if(!m)return
+  const [,version,n,k,mode,target,access]=m
+  if(mode==='wifi'){
+    if(version!=='3'||!access||!/^[0-9A-F]{4}$/.test(target))return
+    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',decode(n)))
+    const suffix=Array.from(hash.slice(0,2),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()
+    if(target!==suffix)return
+    setupKey=access
+  }else if(version!=='2'||access)return
+  purpose=mode
+  if(/^[0-9A-F]{4}$/.test(target)){
+    if(mode==='phone')return
+    hotspot=(mode==='wifi'?'Pria-':'SoundSystem_')+target
+    destination='http://10.10.10.254'
+  }else{
+    const a=target.split('.').map(Number)
+    if(a.length!==4||a.join('.')!==target||a.some(x=>!Number.isInteger(x)||x>255)||!a[3]||a[3]===255||
+       !(a[0]===192&&a[1]===168||a[0]===10||a[0]===172&&a[1]>=16&&a[1]<=31))return
+    destination='http://'+target
+  }
+  identity=await crypto.subtle.importKey('jwk',{kty:'RSA',n,e:'AQAB'},{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+  if(identity.algorithm.modulusLength!==2048||encode(decode(k))!==k||encode(decode(n))!==n)return
+  secret=await crypto.subtle.importKey('raw',decode(k),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+  if(mode==='check'&&hotspot)speakerWifi()
+  else if(mode==='check')step('check','Check your speaker','Choose the speaker Wi-Fi printed on your card. Return here to check it.','Check Pria')
+  else if(mode==='phone'){
+    $('passLabel').textContent='Hotspot password'
+    step('form','Use your iPhone hotspot','Leave the hotspot off. Find the name in Settings → General → About → Name and the password in Settings → Personal Hotspot.','Send to Pria')
+  }else start()
+}
+$('show').onclick=()=>{
+  const hide=$('password').type==='text'
+  $('password').type=hide?'password':'text'
+  $('show').textContent=hide?'Show':'Hide'
+}
+$('name').onkeydown=e=>{if(e.key==='Enter')$('password').focus()}
+$('password').onkeydown=e=>{if(e.key==='Enter')$('go').click()}
+$('go').onclick=()=>{
+  if(stage==='expired')return start()
+  if(stage==='copy')return copyPassword()
+  if(purpose==='wifi'&&Date.now()>=expires)return stop()
+  if(stage==='networks'||(stage==='switch'&&purpose==='wifi'))return openSpeaker('listing')
+  if(stage==='form'){
+    const wifi=purpose==='wifi'
+    const value=wifi?$('choice').textContent:$('name').value
+    const name=text.encode(value)
+    const pass=$('password').value
+    const invalid=value===hotspot||!name.length||name.length>32||/[\x00-\x1f\x7f]/.test(value)
+    if(invalid&&wifi)return choices()
+    if(invalid||pass===setupKey||!/^[ -~]{8,63}$/.test(pass)){
+      $('issue').textContent=invalid?'Check the iPhone name.':pass===setupKey?
+        'That’s Pria’s password. Enter your home Wi-Fi password here.':
+        'Enter 8 to 63 characters. Use letters without accents, numbers, spaces or symbols.'
+      if(pass===setupKey)forgetPassword()
+      $('issue').hidden=false
+      const target=invalid?$('name'):$('password')
+      target.focus()
+      return
+    }
+    packet=new Uint8Array([name.length,...name,...text.encode(pass)])
+    if(wifi)$('networkName').textContent=value
+    forgetPassword()
+    $('name').value=$('choice').textContent=''
+  }else if(purpose==='check'&&['switch','check'].includes(stage))packet=new Uint8Array([1,1,...text.encode('check-only')])
+  else if(stage!=='retry')return
+  openSpeaker('opening')
+}
+function openSpeaker(next){
+  if(purpose==='wifi'&&Date.now()>=expires)return stop()
+  clearTimeout(timer)
+  step(next,'Finding Pria','Wait here while we check that this is your speaker.')
+  // Old speaker pages share a fixed modification date. Use a new path so
+  // Safari cannot serve a previous speaker's tab from its cache.
+  const path=purpose==='wifi'?'/pria3.html/#setup-3':'/pria.html/#setup'
+  popup=window.open(destination+path,'_blank')
+  if(!popup){
+    if(hotspot)return speakerWifi('Your browser blocked the speaker tab. Allow pop-ups for this site, then try again.',purpose==='wifi'&&next==='opening')
+    clear()
+    step('ended','Allow a new tab','Allow pop-ups for this page, then open your private setup link again.')
+    return
+  }
+  // A missing radio can leave a browser error in front of the instructions.
+  // Bound the wait for the speaker. The encrypted request gets its own timer.
+  timer=setTimeout(fail,purpose==='wifi'?Math.min(8000,expires-Date.now()):8000)
+}
+async function receive(e){
+  if(!popup||e.source!==popup||e.origin!==destination)return
+  if(stage==='scanning'){
+    if(e.data?.kind!=='networks'||!Array.isArray(e.data.names)||e.data.names.length>256)return fail()
+    closeSpeaker()
+    if(Date.now()>=expires)return stop()
+    return options(e.data.names)
+  }
+  if(typeof e.data!=='string')return
+  if(stage==='following'){
+    const final=/^(JOINED|NO_RADIO|NO_MATCH|REJECTED|UNCERTAIN|ERROR|EXPIRED) ([a-f0-9]{48}) ([a-f0-9]{64})\n$/.exec(e.data)
+    if(!final||final[2]!==nonce)return result()
+    stage='verifying'
+    const ok=await crypto.subtle.verify('HMAC',secret,unhex(final[3]),text.encode('Pria 2 '+final[1]+' '+nonce))
+    if(e.source===popup&&stage==='verifying')result(ok?final[1]:null)
+    return
+  }
+  if(!['listing','opening','sending'].includes(stage))return
+  const m=/^(OPEN|CHECKING|SEARCHING) ([a-f0-9]{48}) ([a-f0-9]{64})\n$/.exec(e.data)
+  if(!m)return fail()
+  const [,state,id,tag]=m
+  const initial=stage!=='sending'
+  const checking=stage==='listing'?'checking':initial?'matching':'confirming'
+  stage=checking
+  const verified=await crypto.subtle.verify('HMAC',secret,unhex(tag),text.encode('Pria 2 '+state+' '+id))
+  if(e.source!==popup||stage!==checking)return
+  if(!verified)return fail()
+  if(initial){
+    if(state!=='OPEN'||(purpose==='wifi'&&Date.now()>=expires))return fail()
+    clearTimeout(timer)
+    if(stage==='checking'){
+      stage='scanning'
+      timer=setTimeout(fail,Math.min(7500,expires-Date.now()))
+      popup.postMessage({kind:'scan'},destination)
+      return
+    }
+    timer=setTimeout(fail,15000)
+    stage='encrypting'
+    nonce=id
+    const auth=new Uint8Array(await crypto.subtle.sign('HMAC',secret,text.encode('Pria 2 submit '+id)))
+    if(stage!=='encrypting'){auth.fill(0);return}
+    const plain=new Uint8Array([...auth.subarray(0,24),...packet])
+    auth.fill(0)
+    packet.fill(0)
+    try{
+      const box=await crypto.subtle.encrypt({name:'RSA-OAEP',label:text.encode('Pria Wi-Fi v1')},identity,plain)
+      if(stage!=='encrypting')return
+      if(purpose==='wifi'&&Date.now()>=expires){stage='matching';return fail()}
+      stage='sending'
+      popup.postMessage({kind:'ticket',box:encode(new Uint8Array(box))},destination)
+    }finally{plain.fill(0)}
+  }else{
+    if(id!==nonce||state!==(purpose==='check'?'CHECKING':'SEARCHING'))return fail()
+    const home=$('networkName').textContent
+    clear()
+    if(purpose==='wifi'){
+      $('networkName').textContent=home
+      step('following','Connecting Pria','Keep this page open while Pria joins your Wi-Fi.')
+      timer=setTimeout(fail,120000)
+      popup.postMessage({kind:'status'},destination)
+      return
+    }
+    popup.postMessage({kind:'accepted',mode:purpose},destination)
+    if(purpose==='phone')step('done','Turn on your hotspot','In Settings → Personal Hotspot, turn on Maximize Compatibility and Allow Others to Join. Stay there until you see a connection.')
+    else step('done','Pria got the test','Pria’s settings haven’t changed. Switch your phone back to home Wi-Fi.')
+    if(hotspot)closeSpeaker()
+  }
+}
+addEventListener('message',e=>receive(e).catch(fail))
+// The factory speaker at the same address can open a tab that never replies.
+function resume(){
+  if(document.hidden&&$('password').type==='text'){
+    $('password').type='password'
+    $('show').textContent='Show'
+  }
+  if(['switch','copy','networks','form','retry','scanning'].includes(stage)&&purpose==='wifi'&&Date.now()>=expires)return stop()
+  if(['opening','listing','scanning','sending','following'].includes(stage)&&hotspot&&popup?.closed)fail()
+}
+addEventListener('focus',resume)
+document.addEventListener('visibilitychange',resume)
+addEventListener('hashchange',()=>{
+  // A second scan in this tab must never reuse the previous speaker.
+  closeSpeaker()
+  clear()
+  setupKey=secret=identity=null
+  location.reload()
+})
+addEventListener('pagehide',()=>{clear();setupKey=secret=identity=null;$('ssid').replaceChildren();$('access').textContent='';if(stage!=='done')stage='ended'})
+addEventListener('pageshow',e=>{if(e.persisted&&stage==='ended')stop()})
+begin().catch(stop)
+</script></body></html>

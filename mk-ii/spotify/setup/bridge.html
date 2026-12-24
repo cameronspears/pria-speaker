@@ -1,0 +1,110 @@
+<article>
+<h1 id="title" tabindex="-1">Use your setup card</h1>
+<p id="message" role="status">Open the private link that came with your speaker.</p>
+</article></main>
+<script>
+const $=id=>document.getElementById(id)
+const origin='SETUP_ORIGIN'
+let stage='entry',timer,poll
+$('theme').onclick=()=>document.documentElement.dataset.theme=getComputedStyle(document.documentElement).colorScheme==='dark'?'light':'dark'
+function step(next,title,message){
+  stage=next
+  $('title').textContent=title
+  $('message').textContent=message
+}
+function stop(){
+  if(stage==='done'||stage==='ended')return
+  clearTimeout(timer)
+  clearTimeout(poll)
+  step('ended','Check your setup tab','Go back to the first Pria tab to see what to do next.')
+}
+async function networks(){
+  // Run only after the private page recognizes this speaker. Keep device
+  // addresses and signal levels here. The setup page only needs the names.
+  step('scan','Finding your Wi-Fi','Pria is checking for nearby networks.')
+  const ctrl=new AbortController()
+  const limit=setTimeout(()=>ctrl.abort(),6500)
+  let reply={kind:'scan-failed'}
+  try{
+    const response=await fetch('/httpapi.asp?command=wlanGetApListEx',{mode:'same-origin',
+      credentials:'omit',redirect:'error',cache:'no-store',signal:ctrl.signal})
+    if(!response.ok)return
+    // The receiver has a 34 KiB buffer including HTTP headers.
+    const data=await response.arrayBuffer()
+    if(data.byteLength>32768)return
+    const rows=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data))?.aplist
+    if(!Array.isArray(rows)||rows.length>256)return
+    const names=new Map()
+    for(const row of rows){
+      if(row?.auth!=='WPA2PSK'||row.encry!=='AES'||typeof row.ssid!=='string')continue
+      if(typeof row.channel!=='string'||!/^(?:[1-9]|1[0-2])$/.test(row.channel)||
+         typeof row.extch!=='string'||!/^[0-3]$/.test(row.extch)||!/^(?:[0-9a-f]{2}){1,32}$/i.test(row.ssid))continue
+      const name=row.ssid.toLowerCase()
+      const strength=/^(?:[0-9]{1,2}|100)$/.test(row.rssi)?Number(row.rssi):-1
+      names.set(name,Math.max(strength,names.get(name)??-1))
+    }
+    reply={kind:'networks',names:[...names.keys()].sort((a,b)=>names.get(b)-names.get(a))}
+  }catch{
+    // Leave the password field closed until the next successful scan.
+  }finally{
+    clearTimeout(limit)
+    if(stage==='scan'){
+      stage='listed'
+      window.opener.postMessage(reply,origin)
+    }
+  }
+}
+async function send(body,expected){
+  const ctrl=new AbortController()
+  const limit=setTimeout(()=>ctrl.abort(),12000)
+  try{
+    const response=await fetch('/cgi-bin/pria-proof.cgi',{method:'POST',body,mode:'same-origin',
+      credentials:'omit',redirect:'error',cache:'no-store',signal:ctrl.signal})
+    if(stage!==expected)return
+    if(!response.ok)throw Error()
+    const reply=await response.text()
+    if(!/^(OPEN|SEARCHING|CHECKING|JOINING|JOINED|NO_RADIO|NO_MATCH|REJECTED|UNCERTAIN|ERROR|EXPIRED) [a-f0-9]{48} [a-f0-9]{64}\n$/.test(reply))throw Error()
+    if(stage!==expected)return
+    if(expected==='following'){
+      if(/^(SEARCHING|JOINING) /.test(reply)){
+        if(reply.startsWith('JOINING '))step('following','Pria found your Wi-Fi','Keep this page open while Pria connects.')
+        poll=setTimeout(()=>send('STATE','following'),reply.startsWith('SEARCHING ')?4000:1500)
+        return
+      }
+      stage='final'
+    }else stage=expected==='opening'?'waiting':'receipt'
+    window.opener.postMessage(reply,origin)
+  }catch{
+    if(stage==='following')window.opener.postMessage('lost',origin)
+    stop()
+  }finally{clearTimeout(limit)}
+}
+const usable=window.opener&&window.top===self&&['#setup','#setup-3'].includes(location.hash)&&!location.search
+history.replaceState(null,'',location.pathname)
+if(usable){
+  step('opening','Checking with Pria','Keep this page open for a moment.')
+  timer=setTimeout(stop,30000)
+  addEventListener('message',e=>{
+    if(e.origin!==origin||e.source!==window.opener)return
+    const data=e.data
+    if(data?.kind==='stop')return stop()
+    if(stage==='waiting'&&data?.kind==='scan')return networks()
+    if(stage==='waiting'&&data?.kind==='ticket'&&typeof data.box==='string'&&/^[A-Za-z0-9_-]{342}$/.test(data.box)){
+      step('sending','Sending to Pria','Keep this page open until Pria responds.')
+      send(data.box,'sending')
+    }else if(stage==='receipt'&&data?.kind==='status'){
+      // Read the result of this one request. Never send the ticket twice.
+      clearTimeout(timer)
+      timer=setTimeout(stop,121000)
+      step('following','Connecting Pria','Pria is looking for your network. This can take a minute.')
+      send('STATE','following')
+    }else if(stage==='receipt'&&data?.kind==='accepted'){
+      clearTimeout(timer)
+      if(data.mode==='phone')step('done','Turn on your hotspot','Open Settings → Personal Hotspot. Turn on Maximize Compatibility and Allow Others to Join. Stay there until you see a connection.')
+      else if(data.mode==='check')step('done','Pria got the test','Your Wi-Fi stays the same.')
+      else step('done','Rejoin home Wi-Fi','Choose your home network in Wi-Fi settings. Then look for Pria in Spotify’s Devices menu.')
+    }
+  })
+  send('BEGIN','opening')
+}
+</script></body></html>

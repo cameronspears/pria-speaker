@@ -1,0 +1,30 @@
+/* Load after spears-tokens.css. Only Pria pages opt in. */
+html:root[data-pria] {
+  --surface: light-dark(#f6f6f6, #121212);
+  --surface-raised: light-dark(#ffffff, #1c1c1c);
+  --surface-sunken: light-dark(#ededed, #0c0c0c);
+  --border: light-dark(#d2d2d2, #393939);
+  --border-strong: light-dark(#737373, #949494);
+  --ink: light-dark(#141414, #eeeeee);
+  --ink-muted: light-dark(#505050, #bdbdbd);
+  --ink-inverse: var(--surface);
+  --accent: var(--ink);
+  --accent-inverse: var(--ink-inverse);
+  --accent-tint: var(--surface-sunken);
+  --on-accent: var(--ink-inverse);
+  --focus: var(--ink);
+  --link: var(--ink);
+  --success: var(--ink);
+  --warning: var(--ink);
+  --danger: var(--ink);
+  --success-tint: var(--surface-sunken);
+  --warning-tint: var(--surface-sunken);
+  --danger-tint: var(--surface-sunken);
+  --bevel-top: inset 0 1px 0 light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 8%));
+  --shadow-press: var(--bevel-top), 0 2px 0 var(--border);
+  --shadow-press-accent: inset 0 1px 0 rgb(255 255 255 / 15%), 0 2px 0 var(--border-strong);
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-3: 0 8px 24px rgb(0 0 0 / 12%);
+  accent-color: var(--accent);
+}

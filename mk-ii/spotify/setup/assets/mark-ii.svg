@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-74 -118 148 236" role="img" aria-labelledby="pria-title">
+  <title id="pria-title">Pria Mark II with a flush DX20 tweeter above a flat-sided SDS-100 woofer</title>
+  <!-- Front elevation in mm. Coordinates follow the flush DX20 front, with positive y down.
+       The cone, surround, screw sockets and surface texture are illustrative. -->
+  <style>
+    .pria-face { color: var(--ink, #141414); fill: var(--surface, #f6f6f6); stroke: currentColor }
+    .pria-paper { fill: var(--surface, #f6f6f6) }
+    .pria-line { stroke: var(--surface, #f6f6f6) }
+    @media (prefers-color-scheme: dark) {
+      .pria-face { color: var(--ink, #eeeeee); fill: var(--surface, #121212) }
+      .pria-paper { fill: var(--surface, #121212) }
+      .pria-line { stroke: var(--surface, #121212) }
+    }
+  </style>
+  <defs>
+    <pattern id="grain" width="1.6" height="1.6" patternUnits="userSpaceOnUse">
+      <path d="M0 .8H1.6" stroke="currentColor" stroke-width=".28" opacity=".32"/>
+    </pattern>
+    <g id="socket" stroke-width=".55">
+      <circle r="3.5" class="pria-paper"/>
+      <circle r="2.7" fill="currentColor" stroke="none"/>
+      <path d="M-1.4 0l.7-1.21H.7L1.4 0 .7 1.21H-.7Z" class="pria-paper" stroke="none"/>
+    </g>
+    <g id="driver-bolt">
+      <circle r="4.1" fill="currentColor" stroke="none"/>
+      <use xlink:href="#socket"/>
+    </g>
+  </defs>
+  <g class="pria-face" stroke-width=".8">
+    <rect x="-71" y="-115" width="142" height="230" rx="5"/>
+    <rect x="-70.5" y="-114.5" width="141" height="229" rx="4.5" stroke="none" fill="url(#grain)"/>
+    <g id="cabinet-screws">
+      <use xlink:href="#socket" x="-60" y="-101"/><use xlink:href="#socket" x="60" y="-101"/>
+      <use xlink:href="#socket" x="-60"/><use xlink:href="#socket" x="60"/>
+      <use xlink:href="#socket" x="-60" y="101"/><use xlink:href="#socket" x="60" y="101"/>
+    </g>
+    <g id="dx20" transform="translate(0 -48.2)">
+      <circle r="33.15"/>
+      <circle r="32.1" fill="currentColor" opacity=".09" stroke-width=".4"/>
+      <circle r="20" fill="none" stroke-width=".5"/>
+      <circle r="17.5" fill="currentColor"/>
+      <g fill="none" class="pria-line">
+        <circle r="16.3" stroke-width=".5"/><circle r="14" stroke-width="1.1"/>
+        <circle r="10" stroke-width=".75"/><path d="M-7 0A7 7 0 0 1 0-7" opacity=".6"/>
+      </g>
+      <use xlink:href="#driver-bolt" y="-27.5"/>
+      <use xlink:href="#driver-bolt" x="-23.816" y="13.75"/>
+      <use xlink:href="#driver-bolt" x="23.816" y="13.75"/>
+    </g>
+    <g id="sds100" transform="translate(0 41.8)">
+      <path d="M-32.237 -52.55H32.237A61.65 61.65 0 0 1 32.237 52.55H-32.237A61.65 61.65 0 0 1 -32.237 -52.55Z"/>
+      <circle r="51" fill="currentColor"/>
+      <g fill="none" class="pria-line">
+        <circle r="49.4" stroke-width=".55"/><circle r="46.6" stroke-width="1.25"/>
+        <circle r="44.5" stroke-width="1.5" opacity=".32"/><circle r="35.3" stroke-width=".9"/>
+        <circle r="33.7" stroke-width=".45"/>
+        <g opacity=".32" stroke-width=".5"><circle r="28.4"/><circle r="29.7"/><circle r="31"/><circle r="32.3"/></g>
+        <circle r="27" stroke-width=".6"/>
+        <path d="M-24 0A24 24 0 0 1 0-24" opacity=".35"/>
+      </g>
+      <use xlink:href="#driver-bolt" x="-57"/><use xlink:href="#driver-bolt" x="57"/>
+      <use xlink:href="#driver-bolt" x="-30.205" y="-48.339"/><use xlink:href="#driver-bolt" x="30.205" y="-48.339"/>
+      <use xlink:href="#driver-bolt" x="-30.205" y="48.339"/><use xlink:href="#driver-bolt" x="30.205" y="48.339"/>
+    </g>
+  </g>
+</svg>

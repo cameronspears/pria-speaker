@@ -1,0 +1,348 @@
+/* Spears System · Daylight and Twilight. Run check-contrast.py after palette edits. */
+
+:root {
+  /* Daylight surfaces (low-glare chalk mist) */
+  --surface: #F1F3F2;
+  --surface-raised: #FAFBF9;
+  --surface-sunken: #E4E8E7;
+
+  /* Structural borders */
+  --border: #CDD5D4;
+  --border-strong: #667274;
+
+  /* Ink (deep slate — never pure #000) */
+  --ink: #141B1F;
+  --ink-muted: #4B575E;
+  --ink-inverse: #FAFBF9;
+
+  /* Accent: Glacier blue (one per view) */
+  --accent: #1B658A;
+  --on-accent: #FAFBF9;
+  --accent-tint: #DFEEF5;
+  --accent-inverse: #7AC4E6;
+  --link: #165475;
+  --focus: #1B658A;
+
+  /* Trail spectrum (Paul Tol Muted — colorblind-safe) */
+  --success: #1D6E5C;
+  --success-tint: #DDF2EC;
+  --warning: #8F5A0E;
+  --warning-tint: #FAF0D7;
+  --danger: #A33A5A;
+  --danger-tint: #FBE7EE;
+
+  /* Typography */
+  --font-sans: "Spears Sans", "Atkinson Hyperlegible Next", system-ui, -apple-system, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --type-display: 700 3rem/calc(52/48) var(--font-sans);
+  --type-title: 600 2rem/1.25 var(--font-sans);
+  --type-section: 600 1.5rem/calc(4/3) var(--font-sans);
+  --type-heading: 600 1.3125rem/calc(4/3) var(--font-sans);
+  --type-lead: 400 1.125rem/calc(28/18) var(--font-sans);
+  --type-body: 400 1rem/1.5 var(--font-sans);
+  --type-label: 500 .875rem/calc(20/14) var(--font-sans);
+  --type-caption: 400 .75rem/calc(4/3) var(--font-sans);
+  --track-display: -.025em;
+  --track-title: -.02em;
+  --track-heading: -.01em;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  --gutter: var(--space-6);
+  --section-gap: var(--space-7);
+  --control-height: 2.75rem;
+  --measure: 66ch;
+  --workspace: 60rem;
+
+  /* Curves (Spears Fillet — Bar & Neta 2006 + Spears Sans 17% fillet) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Reserve depth for controls and floating surfaces */
+  --bevel-top: inset 0 1px 0 rgba(255, 255, 255, .4);
+  --shadow-press: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 0 rgba(20, 27, 31, .16);
+  --shadow-press-accent: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 #11445E;
+  --shadow-1: none;
+  --shadow-2: 0 4px 12px rgba(20, 27, 31, .12);
+  --shadow-3: 0 12px 32px rgba(20, 27, 31, .12);
+
+  /* Asymmetric motion choreography (Emil Kowalski + Apple HIG) */
+  --dur-micro: 100ms;
+  --dur-enter: 240ms;
+  --dur-exit: 180ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* 5-tier Z-index stack */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-popover: 200;
+  --z-overlay: 300;
+  --z-toast: 400;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #13171A;
+    --surface-raised: #1B2126;
+    --surface-sunken: #0D1012;
+    --border: #2D363D;
+    --border-strong: #74838E;
+    --ink: #E6ECEF;
+    --ink-muted: #ACB9C2;
+    --ink-inverse: #13171A;
+    --accent: #7AC4E6;
+    --on-accent: #13171A;
+    --accent-tint: #152C38;
+    --accent-inverse: #1B658A;
+    --link: #89CCE9;
+    --focus: #7AC4E6;
+    --success: #6CD4BF;
+    --success-tint: #112C27;
+    --warning: #E5BD67;
+    --warning-tint: #30250E;
+    --danger: #F5A6BC;
+    --danger-tint: #361923;
+    --bevel-top: inset 0 1px 0 rgba(255, 255, 255, .06);
+    --shadow-press: inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 rgba(0, 0, 0, .55);
+    --shadow-press-accent: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 0 #4489A8;
+    --shadow-1: none;
+    --shadow-2: 0 4px 12px rgba(0, 0, 0, .36);
+    --shadow-3: 0 12px 32px rgba(0, 0, 0, .36);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --surface: #13171A;
+  --surface-raised: #1B2126;
+  --surface-sunken: #0D1012;
+  --border: #2D363D;
+  --border-strong: #74838E;
+  --ink: #E6ECEF;
+  --ink-muted: #ACB9C2;
+  --ink-inverse: #13171A;
+  --accent: #7AC4E6;
+  --on-accent: #13171A;
+  --accent-tint: #152C38;
+  --accent-inverse: #1B658A;
+  --link: #89CCE9;
+  --focus: #7AC4E6;
+  --success: #6CD4BF;
+  --success-tint: #112C27;
+  --warning: #E5BD67;
+  --warning-tint: #30250E;
+  --danger: #F5A6BC;
+  --danger-tint: #361923;
+  --bevel-top: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --shadow-press: inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 rgba(0, 0, 0, .55);
+  --shadow-press-accent: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 0 #4489A8;
+  --shadow-1: none;
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, .36);
+  --shadow-3: 0 12px 32px rgba(0, 0, 0, .36);
+  color-scheme: dark;
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --type-title: 600 1.75rem/calc(36/28) var(--font-sans);
+    --gutter: var(--space-4);
+    --section-gap: var(--space-6);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Put .spears on the app root to opt in. Keep the page in normal reading order. */
+@layer spears {
+  body.spears { margin: 0; }
+  .spears {
+    background: var(--surface);
+    color: var(--ink);
+    font: var(--type-body);
+    overflow-wrap: anywhere;
+    accent-color: var(--accent);
+  }
+  .spears *, .spears *::before, .spears *::after { box-sizing: border-box; }
+  .spears :where(h1, h2, h3, p, figure, dl, dd, pre) { margin: 0; }
+  .spears :where(h1, h2, h3) { text-wrap: balance; letter-spacing: var(--track-heading); }
+  .spears h1 { font: var(--type-title); letter-spacing: var(--track-title); }
+  .spears h2 { font: var(--type-section); }
+  .spears h3 { font: var(--type-heading); }
+  .spears p { max-inline-size: var(--measure); text-wrap: pretty; }
+  .spears a { color: var(--link); text-underline-offset: .16em; }
+  .spears .s-stack > a { display: flex; align-items: center; width: fit-content; min-height: var(--control-height); }
+  .spears tr { border-top: 1px solid var(--border); }
+  .spears table.s-number :is(td, th):not(:first-child) { white-space: nowrap; }
+  .spears [role="status"]:empty { position: absolute; }
+  .spears table { width: 100%; border-collapse: collapse; font: var(--type-label); }
+  .spears :is(th, td) { text-align: end; padding: var(--space-3) 0 var(--space-3) var(--space-2); }
+  .spears tr > :first-child { text-align: start; padding-left: 0; }
+
+  .spears :where(pre, code) { font: .875rem/1.5 var(--font-mono); }
+  .spears pre {
+    white-space: pre-wrap;
+    padding: var(--space-4);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-md);
+    corner-shape: squircle;
+  }
+  .spears :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    max-inline-size: 100%;
+    min-block-size: var(--control-height);
+  }
+  .spears button { min-inline-size: var(--control-height); border: 0; background: transparent; padding: 0; cursor: pointer; }
+  .spears summary {
+    cursor: pointer;
+    min-block-size: var(--control-height);
+    padding-block: var(--space-3);
+    font: var(--type-label);
+  }
+  .spears summary::marker { color: var(--accent); }
+  .spears :where(summary, button):hover { text-decoration: underline; text-underline-offset: .2em; }
+
+  .spears .s-page {
+    inline-size: min(var(--workspace), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+  .spears .s-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .spears .s-panel {
+    --inset: min(var(--space-5), var(--gutter) - var(--space-2));
+    margin-block-start: var(--gutter);
+    margin-inline: calc(-1 * var(--inset));
+    padding: var(--gutter) var(--inset);
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+    corner-shape: squircle;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  @media (max-width: 40rem) {
+    .spears .s-panel { padding-inline: var(--space-3); }
+  }
+  .spears .s-section { padding-block: var(--section-gap); }
+  .spears .s-section + .s-section { border-block-start: 1px solid var(--border); }
+  .spears .s-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  @media (max-width: 40rem) {
+    .spears .s-row { column-gap: var(--space-2); }
+  }
+  .spears .s-row > :where(div, span, p) { min-inline-size: 0; }
+  .spears .s-label { font: var(--type-label); color: var(--ink-muted); }
+  .spears .s-number { font-variant-numeric: tabular-nums; }
+  .spears .s-field {
+    inline-size: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    corner-shape: squircle;
+    background: var(--surface-raised);
+  }
+  .spears .s-field[aria-invalid="true"] { border: 2px solid var(--danger); padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px); }
+  .spears .s-error, .spears .s-state {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .spears :where(.s-error, .s-state) svg { flex: none; align-self: start; margin-block-start: .18em; }
+  .spears .s-error svg { color: var(--danger); }
+  .spears label.s-row:has(input[type="checkbox"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-block-size: var(--control-height);
+    padding-block: var(--space-2);
+    cursor: pointer;
+  }
+  .spears input[type="checkbox"] { inline-size: 1.125rem; block-size: 1.125rem; min-block-size: 0; margin: 0; }
+  .spears .s-state { font: var(--type-label); font-weight: 600; }
+  .spears .s-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    font: var(--type-label);
+    font-weight: 600;
+    border-radius: var(--radius-md);
+    corner-shape: squircle;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-press-accent);
+    transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+  }
+  .spears .s-button:hover { background: color-mix(in srgb, var(--accent), var(--ink) 10%); text-decoration: none; }
+  .spears .s-button.secondary { background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--ink); box-shadow: none; }
+  .spears .s-button.secondary:hover { background: var(--surface-sunken); }
+  .spears .s-button:active, .spears .s-button.secondary:active { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--surface-sunken) 30%, transparent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .spears .s-button:active { transform: translateY(2px); }
+  }
+
+  /* Scale the plot alone. Labels keep the same size as the rest of the interface. */
+  .spears .s-plot { position: relative; block-size: 12rem; margin-block: var(--space-5) var(--space-2); }
+  .spears .s-plot > svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+  .spears .s-plot :where(polyline, line, path) { vector-effect: non-scaling-stroke; }
+  .spears .s-plot .trend { stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; fill: none; }
+  .spears .s-plot .target { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .spears .s-plot .point { position: absolute; border-radius: 50%; width: 10px; height: 10px; bottom: var(--level); background: var(--accent); transform: translate(-50%,50%); }
+  .spears .s-plot .point.end-point { left: 100%; }
+  .spears .s-plot .s-label { position: absolute; inset-block-end: var(--level); margin-bottom: var(--space-2); }
+  .spears .s-plot .end { right: 0; margin: 0; translate: 0 calc(100% + var(--space-2)); color: var(--ink); }
+
+  .spears .s-switch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font: var(--type-label);
+    color: var(--ink-muted);
+  }
+  .spears .s-switch::before {
+    content: ""; width: 34px; height: 20px; border: 1px solid var(--border-strong); border-radius: var(--radius-full);
+    background: radial-gradient(circle at 9px, var(--ink) 6px, transparent 7px);
+  }
+  .spears .s-switch[aria-checked="true"]::before { background: radial-gradient(circle at 23px, var(--ink-inverse) 6px, transparent 7px) var(--ink); }
+  @media (forced-colors: active) {
+    .spears .s-plot .trend, .spears .s-plot .target { stroke: CanvasText; }
+    .spears .s-switch::before, .spears .s-switch[aria-checked="true"]::before {
+      background: none;
+      border: none;
+      color: ButtonText;
+      content: "Off";
+    }
+    .spears .s-switch[aria-checked="true"]::before { content: "On"; }
+    .spears [aria-selected="true"], .spears [aria-pressed="true"] { text-decoration: underline; }
+    .spears .s-button { border: 1px solid; }
+  }
+  .spears [hidden] { display: none; }
+}
