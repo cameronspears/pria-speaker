@@ -27,7 +27,7 @@ shasum -a 256 "$out/site/index.html" "$out/site/vercel.json"
 
 | File | SHA-256 for the tested build |
 | --- | --- |
-| index.html | `a0b8e9937abdf8ed9f0dba6436a4e840d85085f35713e46153da1191c3581995` |
+| index.html | `4e381919dac7defaba83508ea4b8423be0348f21d29009b6f7f9b0fcf04fd8f1` |
 | vercel.json | `575d2e4c51442b58fc4fa47bb626373d32bbf5a6bee616fa04dc7d9f458038e4` |
 
 ## Test without a speaker
