@@ -22,11 +22,16 @@ HEADERS = {
 def style(fonts=True):
     css = (ASSETS / "spears-tokens.css").read_text() + (ASSETS / "pria.css").read_text()
     if fonts:
-        for weight, name in [(400, "Regular"), (500, "Medium"), (600, "SemiBold")]:
-            font = (ASSETS / f"SpearsSans-{name}.woff2").read_bytes()
-            css += ('@font-face{font-family:"Spears Sans";font-weight:' + str(weight) +
-                    ';src:url(data:font/woff2;base64,' + base64.b64encode(font).decode() +
-                    ') format("woff2")}')
+        for weight, name, family in [
+            (400, "Regular", "Spears Sans"),
+            (500, "Medium", "Spears Sans"),
+            (600, "SemiBold", "Spears Sans"),
+            (500, "Medium", "Spears Sans Heading"),
+        ]:
+            stem = family.replace(" ", "") + "-" + name
+            data = base64.b64encode((ASSETS / f"{stem}.woff2").read_bytes()).decode()
+            css += (f'@font-face{{font-family:"{family}";font-weight:{weight};'
+                    f'src:url(data:font/woff2;base64,{data}) format("woff2")}}')
     return css
 
 

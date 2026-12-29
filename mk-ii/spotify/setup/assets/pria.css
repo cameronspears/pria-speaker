@@ -20,9 +20,6 @@ html:root[data-pria] {
   --success-tint: var(--surface-sunken);
   --warning-tint: var(--surface-sunken);
   --danger-tint: var(--surface-sunken);
-  --bevel-top: inset 0 1px 0 light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 8%));
-  --shadow-press: var(--bevel-top), 0 2px 0 var(--border);
-  --shadow-press-accent: inset 0 1px 0 rgb(255 255 255 / 15%), 0 2px 0 var(--border-strong);
   --shadow-1: none;
   --shadow-2: none;
   --shadow-3: 0 8px 24px rgb(0 0 0 / 12%);
