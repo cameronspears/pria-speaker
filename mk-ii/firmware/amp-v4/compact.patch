@@ -1,0 +1,70 @@
+--- pria.c
++++ pria.c
+@@ -78,5 +78,8 @@
+     lane_t lane[3];
+     split_t audio, voltage, motion;
+-    float trim_delay[DEEP];
++    split_t replay;
++    unsigned primed, trim_index;
++    float delayed_trim, targets[25];
++    uint8_t steps[PRIA_DELAY];
+ } state_t;
+
+@@ -86,5 +89,6 @@
+ EXT_RAM_BSS_ATTR
+ #endif
+-static struct { bands_t audio; float trim; } ring[PRIA_DELAY-CENTER];
++// Store the filtered mono sample. Recompute the band split as it leaves.
++static float ring[PRIA_DELAY-CENTER];
+ static atomic_uint atten, upper, kick, relief_milli;
+ void pria_trim(unsigned steps) {
+@@ -269,5 +273,6 @@
+ void pria_process(int16_t *pcm,size_t frames,uint32_t rate) {
+     if (!pria_enabled()) return;
+-    float target=powf(10.0f,-0.025f*pria_trim_steps());
++    unsigned steps=pria_trim_steps();
++    float target=powf(10.0f,-0.025f*steps);
+     unsigned gen=atomic_load(&generation);
+     if (gen!=seen) {
+@@ -284,5 +289,5 @@
+             for (unsigned i=0;i<BINS;i++) p->limits[i]=s.makeup;
+         }
+-        s.trim=target;
++        s.delayed_trim=s.trim=target;
+         seen=gen;
+         atomic_store(&relief_milli,0);
+@@ -291,4 +296,5 @@
+         atomic_store(&cuts,0);
+     }
++    s.targets[steps]=target;
+     if (rate!=44100) {
+         // No valid displacement model. Cancel the boost and flush history.
+@@ -348,5 +354,4 @@
+             return;
+         }
+-        s.trim_delay[s.audio.i]=s.trim;
+         bands_t a=split(&s.audio,sample),m=split(&s.motion,mm),w=split(&s.voltage,v);
+         lane_t *l=s.lane;
+@@ -356,10 +361,18 @@
+         if (++s.phase==STEP) { envelope(); s.phase=0; }
+         for (int b=0;b<3;b++) l[b].env+=(l[b].target-l[b].env)*.004f;
+-        bands_t q=ring[s.rd].audio;
++        bands_t q={0};
++        if (s.primed>=PRIA_DELAY-CENTER) q=split(&s.replay,ring[s.rd]);
+         float y=(q.full*l[0].env+q.above*(l[1].env-l[0].env)
+                  +q.high*(l[2].env-l[1].env))/DAC_GAIN;
+-        if (ring[s.rd].trim>s.trim) y*=s.trim/ring[s.rd].trim;
+-        ring[s.rd].audio=a;
+-        ring[s.rd].trim=s.trim_delay[s.audio.i];
++        // A one-byte target index reproduces the exact gain ramp 200 ms later.
++        if (s.primed<PRIA_DELAY) ++s.primed;
++        else {
++            float old=s.targets[s.steps[s.trim_index]];
++            s.delayed_trim+=(old-s.delayed_trim)*0.001100f;
++            if (s.delayed_trim>s.trim) y*=s.trim/s.delayed_trim;
++        }
++        s.steps[s.trim_index]=steps;
++        if (++s.trim_index==PRIA_DELAY) s.trim_index=0;
++        ring[s.rd]=sample;
+         if (++s.rd==PRIA_DELAY-CENTER) s.rd=0;
+         if (!(fabsf(y)<=32767.5f)) {

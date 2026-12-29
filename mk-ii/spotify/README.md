@@ -23,7 +23,7 @@
 
 The [four-post panel](../print/README.md#arylic-amp-v4) fits the Arylic Up2Stream Amp V4. The speaker uses the same sealed body, Peerless SDS-100F25CP09-04 woofer and DX20BF00-04 tweeter as the [AirPlay version](../build.md). See [Arylic’s board drawings](https://developer.arylic.com/manuals/) to check the revision.
 
-**There’s no public installer for a stock Amp V4.** The prototype runs custom software on two chips. The A31 handles Wi-Fi and Spotify Connect. The audio processor runs Smooth, with one amplified channel per driver. The [setup source and simulator](setup/README.md) let you test the phone flow without owning a board.
+**There’s no public installer for a stock Amp V4.** The prototype runs custom software on two chips. The A31 handles Wi-Fi and Spotify Connect. The audio processor runs Smooth, with one amplified channel per driver. You can [run the audio firmware test](../firmware/amp-v4/) on your computer without a speaker. The [setup source and simulator](setup/README.md) let you test the phone flow without owning a board.
 
 > [!WARNING]
 > Leave the drivers disconnected on a stock board. Pria relies on a digital crossover to keep bass out of the tweeter. The ESP32 firmware and installer only work with the Louder board.

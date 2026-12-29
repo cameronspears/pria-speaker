@@ -12,7 +12,7 @@ Pria Mark II is a 3D-printed mono speaker with a 4-inch woofer and a 20 mm tweet
 
 | Version | What works | Before you buy parts |
 | --- | --- | --- |
-| [Spotify Connect](mk-ii/spotify/README.md) · Arylic Up2Stream Amp V4 | The assembled speaker plays Spotify on wall power. The [rear panel](mk-ii/print/README.md#arylic-amp-v4) fits. | The prototype uses custom firmware on two chips. There’s no public installer for a stock board. |
+| [Spotify Connect](mk-ii/spotify/README.md) · Arylic Up2Stream Amp V4 | The speaker played Spotify on wall power before the Wi-Fi update. Playback needs another check. The [rear panel](mk-ii/print/README.md#arylic-amp-v4) fits. | [Test the Amp V4 audio firmware on your computer](mk-ii/firmware/amp-v4/). There’s no public installer for a stock board. |
 | [AirPlay](mk-ii/build.md) · Louder ESP32-S3 Plus | [Firmware and setup](mk-ii/setup.md), [measurements](mk-ii/measurements.md) and both listening modes are available. | The Louder tray needs a redesign to hold the board securely and let the power plug seat fully. |
 
 [Print files for both versions](mk-ii/print/README.md) · [Spotify setup source](mk-ii/spotify/setup/README.md) · [What we tested on the Amp V4](mk-ii/spotify/README.md#what-we-tested)

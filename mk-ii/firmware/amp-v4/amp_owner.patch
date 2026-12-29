@@ -1,0 +1,85 @@
+--- pria.c
++++ pria.c
+@@ -39,3 +39,3 @@
+ typedef struct { float full,above,high; } bands_t;
+-static inline float push(float *buf,unsigned i,float x,float sum,unsigned len) {
++static inline __attribute__((always_inline)) float push(float *buf,unsigned i,float x,float sum,unsigned len) {
+     sum+=x-buf[i];
+@@ -48,3 +48,3 @@
+ }
+-static inline bands_t split(split_t *p,float x) {
++static inline __attribute__((always_inline)) bands_t split(split_t *p,float x) {
+     unsigned i=p->i,j=p->j;
+@@ -106,4 +106,9 @@
+ }
++// Only the Amp V4 audio thread may write these counters, including reset.
++// Readers may sample them. NDS32 GCC has no bare-metal fetch-add runtime.
++static inline void count_event(atomic_uint *counter) {
++    atomic_store(counter,atomic_load(counter)+1u);
++}
+ static unsigned seen;
+-void pria_reset(void) { atomic_fetch_add(&generation,1); }
++void pria_reset(void) { count_event(&generation); }
+ static inline bool concert_voice(pria_voice_t v) { return v==PRIA_CONCERT || v==PRIA_TRIAL || v==PRIA_SMOOTH; }
+@@ -138,2 +143,2 @@
+-static inline float stage(int i,float x) {
++static inline __attribute__((always_inline)) float stage(int i,float x) {
+     const float *c=predictor[i];
+@@ -170,6 +175,12 @@
+ }
++// Keep the sample loop free of newlib classification calls. Clamp NaN to
++// zero as fminf(1.f,fmaxf(0.f,x)) does.
++static inline float unit_interval(float x) {
++    if (!(x>0.f)) return 0.f;
++    return x>1.f ? 1.f : x;
++}
+ static inline void observe(lane_t *p,float mm,float v,float pcm) {
+-    p->mm=fmaxf(p->mm,fabsf(mm));
+-    p->v=fmaxf(p->v,fabsf(v));
+-    p->pcm=fmaxf(p->pcm,fabsf(pcm));
++    if (fabsf(mm)>p->mm) p->mm=fabsf(mm);
++    if (fabsf(v)>p->v) p->v=fabsf(v);
++    if (fabsf(pcm)>p->pcm) p->pcm=fabsf(pcm);
+     p->energy+=v*v;
+@@ -234,3 +245,3 @@
+         if (ceiling>=s.makeup) cause=PRIA_FREE;
+-        atomic_fetch_add_explicit(&counts[b][cause],1,memory_order_relaxed);
++        count_event(&counts[b][cause]);
+         p->allowed=ceiling;
+@@ -265,4 +276,4 @@
+     s.cursor=(s.cursor+1)%ramp;
+-    atomic_fetch_add(&blocks,1);
+-    if (l[0].env<s.makeup*.988f) atomic_fetch_add(&cuts,1);
++    count_event(&blocks);
++    if (l[0].env<s.makeup*.988f) count_event(&cuts);
+     atomic_store(&upper,(unsigned)(l[2].env*1000+.5f));
+@@ -301,3 +312,3 @@
+         for (size_t i=0;i<frames*2;i++) pcm[i]=(int16_t)roundf(pcm[i]*target/DAC_GAIN);
+-        atomic_fetch_add(&faults,1);
++        count_event(&faults);
+         pria_reset();
+@@ -309,3 +320,3 @@
+             memset(pcm+2*i,0,(frames-i)*2*sizeof(*pcm));
+-            atomic_fetch_add(&faults,1);
++            count_event(&faults);
+             pria_reset();
+@@ -334,3 +345,3 @@
+             float filtered=equalize(sample,bass,s.smooth_eq);
+-            float aim=fminf(1.f,fmaxf(0.f,(s.bass_peak-.8f)*1.25f));
++            float aim=unit_interval((s.bass_peak-.8f)*1.25f);
+             // Ease in over 150 ms so a single kick keeps its attack.
+@@ -342,3 +353,3 @@
+             float filtered=equalize(sample,relief,s.relief_eq);
+-            float aim=fminf(1.f,fmaxf(0.f,(s.load-.48f)*3.f));
++            float aim=unit_interval((s.load-.48f)*3.f);
+             s.relief+=(aim-s.relief)*.00045f;
+@@ -351,3 +362,3 @@
+             memset(pcm+2*i,0,(frames-i)*2*sizeof(*pcm));
+-            atomic_fetch_add(&faults,1);
++            count_event(&faults);
+             pria_reset();
+@@ -378,3 +389,3 @@
+         if (!(fabsf(y)<=32767.5f)) {
+-            atomic_fetch_add(&faults,1);
++            count_event(&faults);
+             y=fmaxf(-32767.f,fminf(32767.f,y));
